@@ -28,17 +28,36 @@ export class LoginPage {
       this.form.markAllAsTouched();
       return;
     }
+    const values = this.form.getRawValue();
+    this.authenticate({
+      username: values.username.trim(),
+      password: values.password,
+    });
+  }
+
+  // Este botón evita que el autocompletado del navegador envíe un usuario antiguo como "admin".
+  protected submitDemo(): void {
+    this.form.setValue({ username: 'demo', password: 'demo' });
+    this.authenticate({ username: 'demo', password: 'demo' });
+  }
+
+  private authenticate(credentials: { username: string; password: string }): void {
     this.error.set(null);
     this.loading.set(true);
-    this.auth.login(this.form.getRawValue()).subscribe({
+    this.auth.login(credentials).subscribe({
       next: () => this.router.navigateByUrl('/home'),
       error: (err: HttpErrorResponse) => {
         this.loading.set(false);
-        this.error.set(
-          err.status === 401 || err.status === 403
-            ? 'Usuario o contraseña incorrectos'
-            : 'No se pudo conectar con el servidor',
-        );
+        const backendMessage =
+          typeof err.error?.mensaje === 'string' ? err.error.mensaje :
+          typeof err.error?.message === 'string' ? err.error.message : null;
+        if (backendMessage) {
+          this.error.set(`${backendMessage} (HTTP ${err.status})`);
+        } else if (err.status === 401 || err.status === 403) {
+          this.error.set('El servidor rechazó el acceso de demostración (HTTP ' + err.status + ').');
+        } else {
+          this.error.set('No se pudo conectar con el servidor (HTTP ' + err.status + ').');
+        }
       },
     });
   }
