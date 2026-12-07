@@ -54,7 +54,7 @@ const RESOURCES: Record<string, ResourceDef> = {
   'auxiliares': {
     title: 'Auxiliares',
     endpoint: 'auxiliares',
-    columns: [c('codigo', 'Código'), c('descripcion', 'Descripción'), c('grupoId', 'Grupo contable')],
+    columns: [c('codigo', 'CODIGO'), c('descripcion', 'NOMBRE AUXILIAR')],
     fields: [f('codigo', 'Código', 'text', true), f('descripcion', 'Descripción', 'text', true), f('grupoId', 'ID de grupo', 'number')],
   },
   'bajas': {
@@ -162,7 +162,7 @@ const RESOURCES: Record<string, ResourceDef> = {
   'responsables': {
     title: 'Responsables',
     endpoint: 'responsables',
-    columns: [c('codigo', 'Código'), c('nombre', 'Nombre'), c('cargo', 'Cargo'), c('ci', 'C.I.')],
+    columns: [c('codigo', 'Cod.'), c('nombre', 'Responsable'), c('cargo', 'Cargo'), c('ci', 'CI'), c('expedido', 'Expedido'), c('estado', 'Estado')],
     fields: [f('codigo', 'Código', 'text', true), f('nombre', 'Nombre completo', 'text', true), f('cargo', 'Cargo'), f('ci', 'Cédula de identidad'), f('oficinaId', 'ID de oficina', 'number')],
   },
   'revalorizaciones': {
@@ -226,6 +226,26 @@ export class HomePage {
   private readonly auth = inject(AuthService);
   protected readonly session = this.auth.session;
   protected readonly assetSearch = signal(false);
+  protected get inlineAsset(): boolean { return this.moduleKey() === 'activos' && this.activeResource() === 'activos-fijos' && this.formOpen(); }
+  protected assetValue(key: string): string {
+    const raw = this.inlineAsset ? this.formValues()[key] : this.selectedRecord?.[key];
+    return raw == null ? '' : String(raw);
+  }
+  protected assetCanEdit(key: string): boolean { return this.inlineAsset && this.currentResource.fields.some(field => field.key === key); }
+  protected assetType(key: string): string { return this.currentResource.fields.find(field => field.key === key)?.type ?? 'text'; }
+  protected assetChange(key: string, value: string): void {
+    if (!this.assetCanEdit(key)) return;
+    this.setField(key, this.assetType(key) === 'number' ? (value === '' ? null : Number(value)) : value);
+  }
+  protected assetDatePart(part: number): string {
+    const date = this.assetValue('fechaAdquisicion').split('-');
+    return date.length === 3 ? date[part] : '';
+  }
+  protected get fillerRows(): number[] {
+    const minimum = this.moduleKey() === 'grupos' ? 7 : this.moduleKey() === 'oficinas' ? 11 : 0;
+    return Array.from({length: Math.max(0, minimum - this.displayRows.length)}, (_, i) => i);
+  }
+  protected get referenceCatalog(): boolean { return this.moduleKey() === 'grupos' || this.moduleKey() === 'oficinas'; }
   protected readonly assetGeneral = [
     ['CODIGO','codigo'], ['CODIGO ADT','codigoAdt'], ['INCORPORACION','fechaAdquisicion'], ['INDICE UFV','indiceUfv'],
     ['DESCRIPCION','descripcion'], ['GRUPO','grupoId'], ['AUXILIAR','auxiliarId'], ['OFICINA','oficinaId'],
@@ -419,7 +439,8 @@ export class HomePage {
       next: (data) => {
         if (this.activeResource() !== def.endpoint || !this.moduleKey()) return;
         this.rows.set(Array.isArray(data) ? data : []);
-        this.selectedId.set(null);
+        if (this.activeResource() === 'activos-fijos' && this.rows().length) this.selectedId.set(this.getId(this.rows()[0]));
+        else this.selectedId.set(null);
       },
       error: (error) => {
         if (this.activeResource() !== def.endpoint || !this.moduleKey()) return;

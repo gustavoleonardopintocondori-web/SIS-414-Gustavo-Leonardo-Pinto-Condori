@@ -1,37 +1,43 @@
 @if (moduleKey()) {
-<section class="workspace">
+<section class="workspace" [class.reference-asset]="moduleKey() === 'activos' && activeResource() === 'activos-fijos'" [class.reference-group]="moduleKey() === 'grupos'" [class.reference-office]="moduleKey() === 'oficinas'">
   <header class="classic-title"><span>{{ captions[moduleKey()] }}</span><button type="button" class="module-close" aria-label="Cerrar ventana" (click)="closeModule()">×</button></header>
   <div class="classic-body">
-    <div class="classic-unit">UNIDAD: {{ session()?.unidad?.codigo || '—' }} {{ session()?.unidad?.nombre || '' }} <small>Réplica académica · datos de prueba</small></div>
+    <div class="classic-unit">UNIDAD: {{ session()?.unidad?.codigo || '—' }} {{ session()?.unidad?.nombre || '' }} <small>Réplica académica</small></div>
     @switch (moduleKey()) {
       @case ('activos') {
         @if (activeResource() === 'activos-fijos') {
-          <h2>ACTIVOS FIJOS</h2>
-          <div class="asset-layout">
-            <div class="classic-fields">
-              <div class="asset-general">
-                @for (field of assetGeneral; track field[1]) {
-                  <label><span>{{ field[0] }}</span><input readonly [value]="selectedRecord ? formatValue(selectedRecord[field[1]], field[1]) : ''"/></label>
-                }
+          <div class="reference-banner asset-banner">ACTIVOS FIJOS</div>
+          <div class="asset-layout ref-asset-layout">
+            <div class="asset-sheet">
+              <div class="asset-identification">
+                <label class=""><span>CODIGO:</span><input [type]="assetType('codigo')" [readOnly]="!assetCanEdit('codigo')" [value]="assetValue('codigo')" (input)="assetChange('codigo', $any($event.target).value)"/></label><label class=""><span>CODIGO ADI:</span><input readonly [value]="assetValue('codigoAdt')"/></label>
+                <div class="incorporation"><span>INCORPORACION:</span>@if (inlineAsset) {<input type="date" [value]="assetValue('fechaAdquisicion')" (input)="assetChange('fechaAdquisicion',$any($event.target).value)"/>} @else {<input readonly [value]="assetDatePart(2)"/><input readonly [value]="assetDatePart(1)"/><input readonly [value]="assetDatePart(0)"/>}<span>INDICE UFV:</span><input readonly [value]="assetValue('indiceUfv')"/></div>
               </div>
-              <fieldset class="asset-finance"><legend>VALORES DEL ACTIVO</legend>
-                @for (field of assetFinance; track field[1]) {
-                  <label><span>{{ field[0] }}</span><input readonly [value]="selectedRecord ? formatValue(selectedRecord[field[1]], field[1]) : ''"/></label>
-                }
-              </fieldset>
-              <div class="classic-actions">
-                <button type="button" (click)="moveSelection('first')">|◀</button><button type="button" (click)="moveSelection('previous')">◀</button><button type="button" (click)="moveSelection('next')">▶</button><button type="button" (click)="moveSelection('last')">▶|</button>
-                <button type="button" (click)="unavailable('Cálculo UFV')">Hoy</button><button type="button" (click)="unavailable('Aprobar')">Aprobar</button>
+              <div class="asset-detail">
+                <label class="wide"><span>DESCRIPCION:</span><input [type]="assetType('descripcion')" [readOnly]="!assetCanEdit('descripcion')" [value]="assetValue('descripcion')" (input)="assetChange('descripcion', $any($event.target).value)"/></label>
+                <label class="left"><span>GRUPO:</span><input readonly [value]="assetValue('grupoId')"/></label><label class="left"><span>AUXILIAR:</span><input readonly [value]="assetValue('auxiliarId')"/></label><label class="left"><span>OFICINA:</span><input readonly [value]="assetValue('oficinaId')"/></label><label class="left"><span>RESPONSABLE:</span><input readonly [value]="assetValue('responsableId')"/></label><label class="wide"><span>CARGO:</span><input readonly [value]="assetValue('cargo')"/></label>
+                <div class="asset-status"><span>DEPRECIAR</span><span>ACTUALIZAR</span><strong>{{ inlineAsset ? 'EDICION' : (selectedRecord ? 'REGISTRADO' : '') }}</strong></div>
+                <label class="left"><span>ESTADO ACTIVO:</span><input [type]="assetType('estadoId')" [readOnly]="!assetCanEdit('estadoId')" [value]="assetValue('estadoId')" (input)="assetChange('estadoId', $any($event.target).value)"/></label>
+                <label class="asset-observations"><span>OBSERVACIONES:</span><textarea readonly [value]="assetValue('observaciones')"></textarea></label>
+                <div class="asset-funding"><label class=""><span>ID BIEN:</span><input readonly [value]="assetValue('rube')"/></label><label class=""><span>ORG.FINANCIADOR:</span><input readonly [value]="assetValue('organismoId')"/></label><label class=""><span>NRO CONVENIO:</span><input readonly [value]="assetValue('convenio')"/></label></div>
+                <div class="asset-values"><label class=""><span>COSTO INICIAL</span><input [type]="assetType('valorAdquisicion')" [readOnly]="!assetCanEdit('valorAdquisicion')" [value]="assetValue('valorAdquisicion')" (input)="assetChange('valorAdquisicion', $any($event.target).value)"/></label><label class=""><span>DEP ACU INICIAL</span><input readonly [value]="assetValue('depAcuInicial')"/></label><label class=""><span>FACTOR ACTUAL</span><input readonly [value]="assetValue('factorActual')"/></label><label class=""><span>VALOR ACTUAL:</span><input readonly [value]="assetValue('valorActual')"/></label></div>
+                <div class="asset-bottom-values"><label class=""><span>VIDA</span><input readonly [value]="assetValue('vidaUtil')"/></label><label class=""><span>% DEPRECIA.</span><input readonly [value]="assetValue('porcentajeDepreciacion')"/></label><label class=""><span>DEP.GESTION</span><input readonly [value]="assetValue('depGestion')"/></label><label class=""><span>DEP.ACUMULADA:</span><input readonly [value]="assetValue('depAcumulada')"/></label><label class=""><span>VALOR NETO:</span><input readonly [value]="assetValue('valorNeto')"/></label></div>
+                <div class="asset-calculated"><span>CALCULADOS A:</span><span>DIA</span><input readonly/><span>MES</span><input readonly/><span>AÑO</span><input readonly/><span>UFV:</span><input readonly [value]="assetValue('ufv')"/><button type="button" (click)="unavailable('Cálculo UFV')">Hoy</button></div>
+              </div>
+              <div class="classic-actions asset-nav">
+                <button type="button" (click)="moveSelection('first')" [disabled]="inlineAsset || !rows().length">Primero</button><button type="button" (click)="moveSelection('previous')" [disabled]="inlineAsset || !rows().length">Anterior</button><button type="button" (click)="moveSelection('next')" [disabled]="inlineAsset || !rows().length">Siguiente</button><button type="button" (click)="moveSelection('last')" [disabled]="inlineAsset || !rows().length">Ultimo</button>
+                <button type="button" class="approve" (click)="unavailable('Aprobar')" [disabled]="inlineAsset || !selectedRecord">Aprobar</button>
               </div>
             </div>
-            <div class="classic-actions vertical">
-              <button type="button" (click)="newRecord()">Nuevo</button>
-              <button type="button" (click)="editSelected()" [disabled]="!selectedRecord">Modificar</button>
-              <button type="button" (click)="duplicateAsset()" [disabled]="!selectedRecord">Duplicar</button>
-              <button type="button" (click)="transferAsset()" [disabled]="!selectedRecord">Transferir</button>
-              <button type="button" (click)="assetSearch.set(!assetSearch())">Buscar</button>
-              <button type="button" (click)="deleteSelected()" [disabled]="!selectedRecord">Eliminar</button>
-              <button type="button" (click)="assetSearch.set(false)">Cancelar</button>
+            <div class="asset-toolrail">
+              <button type="button" (click)="inlineAsset ? save() : newRecord()" [disabled]="saving()"><b>{{ inlineAsset ? '✓' : '＋' }}</b>{{ inlineAsset ? 'Guardar' : 'Nuevo' }}</button>
+              <button type="button" (click)="editSelected()" [disabled]="inlineAsset || !selectedRecord"><b>✎</b>Modificar</button>
+              <button type="button" (click)="assetSearch.set(true)" [disabled]="inlineAsset"><b>⌕</b>Buscar</button>
+              <button type="button" (click)="duplicateAsset()" [disabled]="inlineAsset || !selectedRecord"><b>▤</b>Duplicar</button>
+              <button type="button" (click)="transferAsset()" [disabled]="inlineAsset || !selectedRecord"><b>⇄</b>Transferir</button>
+              <button type="button" (click)="deleteSelected()" [disabled]="inlineAsset || !selectedRecord"><b>▣</b>Eliminar</button>
+              <button type="button" (click)="requestCloseForm()" [disabled]="!inlineAsset || saving()"><b>×</b>Cancel</button>
+              <button type="button" class="asset-exit" (click)="inlineAsset ? requestCloseForm() : closeModule()" [disabled]="saving()"><b>▮</b>Salir</button>
             </div>
           </div>
           @if (assetSearch()) {
@@ -40,24 +46,27 @@
         } @else {
           <h2>{{ currentResource.title | uppercase }}</h2><ng-container *ngTemplateOutlet="generic"/>
         }
-        <div class="classic-actions subnav">@for (key of currentModule.resources; track key) {<button type="button" (click)="selectResource(key)" [class.active]="key === activeResource()">{{ resources[key].title }}</button>}</div>
+        <div class="classic-actions subnav asset-extra">@for (key of currentModule.resources; track key) {<button type="button" (click)="selectResource(key)" [class.active]="key === activeResource()">{{ resources[key].title }}</button>}</div>
       }
       @case ('grupos') {
-        <h2>GRUPO CONTABLE</h2>
-        <fieldset><div class="catalog-top"><div class="classic-fields">
-          <label><span>Grupo</span><input readonly [value]="catalogRecord?.['codigo'] ?? ''"/></label>
-          <label><span>Vida Util</span><input readonly [value]="catalogRecord?.['vidaUtil'] ?? ''"/></label>
-          <label><span>Nombre</span><select [ngModel]="catalogId()" (ngModelChange)="pickCatalog($event); selectResource('auxiliares')"><option value="">Seleccione</option>@for (row of catalogRows(); track getId(row)) {<option [value]="getId(row)">{{ row['descripcion'] }}</option>}</select></label>
-          <label><span>Observaciones</span><input readonly [value]="catalogRecord?.['observ'] ?? ''"/></label>
-        </div><div class="classic-actions vertical"><button type="button" (click)="openCatalogEditor('grupos-contables',false)">Nuevo grupo</button><button type="button" (click)="openCatalogEditor('grupos-contables',true)" [disabled]="!catalogRecord">Editar grupo</button></div></div></fieldset>
-        <fieldset><legend>AUXILIARES</legend><ng-container *ngTemplateOutlet="records"/></fieldset>
-        <div class="classic-actions"><button type="button" (click)="newAuxiliary()">Nuevo</button><button type="button" (click)="editSelected()" [disabled]="!selectedRecord">Modificar</button><button type="button" disabled>Guardar</button><button type="button" (click)="deleteSelected()" [disabled]="!selectedRecord">Eliminar</button><button type="button" disabled>Deshacer</button></div>
+        <div class="reference-banner">GRUPO CONTABLE</div>
+        <div class="group-content">
+          <div class="group-fields"><div class="group-small">
+            <label>Grupo <input readonly [value]="catalogRecord?.['codigo'] ?? ''"/></label>
+            <label>Vida Util <input readonly [value]="catalogRecord?.['vidaUtil'] ?? ''"/></label>
+          </div><div class="group-long"><label>Nombre <select [ngModel]="catalogId()" (ngModelChange)="pickCatalog($event); selectResource('auxiliares')"><option value="">Seleccione</option>@for (row of catalogRows(); track getId(row)) {<option [value]="getId(row)">{{ row['descripcion'] }}</option>}</select></label><label>Observaciones <textarea readonly [value]="catalogRecord?.['observ'] ?? ''"></textarea></label></div></div>
+          <div class="group-grid"><div class="group-checks"><label>Deprecia <input type="checkbox" disabled [checked]="catalogRecord?.['depreciar'] === true"/></label><label>Actualiza <input type="checkbox" disabled [checked]="catalogRecord?.['actualizar'] === true"/></label></div><ng-container *ngTemplateOutlet="records"/></div>
+          <div class="classic-actions reference-buttons"><button type="button" (click)="newAuxiliary()">Nuevo</button><button type="button" (click)="editSelected()" [disabled]="!selectedRecord">Modificar</button><button type="button" disabled>Guardar</button><button type="button" (click)="deleteSelected()" [disabled]="!selectedRecord">Eliminar</button><button type="button" disabled>Deshacer</button><button type="button" (click)="closeModule()">Salir</button></div>
+          <div class="catalog-management"><button type="button" (click)="openCatalogEditor('grupos-contables',false)">Nuevo grupo</button><button type="button" (click)="openCatalogEditor('grupos-contables',true)" [disabled]="!catalogRecord">Editar grupo</button></div>
+        </div>
       }
       @case ('oficinas') {
-        <h2>OFICINA</h2>
-        <fieldset><div class="catalog-top"><div class="classic-fields"><label><span>Oficina</span><select [ngModel]="catalogId()" (ngModelChange)="pickCatalog($event)"><option value="">Seleccione</option>@for(row of catalogRows();track getId(row)){<option [value]="getId(row)">{{ row['codigo'] }} {{ row['nombre'] }}</option>}</select></label><label><span>Estado</span><input readonly [value]="catalogRecord?.['estado'] ?? ''"/></label><label><span>Observación</span><input readonly [value]="catalogRecord?.['observacion'] ?? ''"/></label></div><div class="classic-actions vertical"><button type="button" (click)="openCatalogEditor('oficinas',false)">Nuevo</button><button type="button" (click)="openCatalogEditor('oficinas',true)" [disabled]="!catalogRecord">Modificar</button><button type="button" (click)="unavailable('Activar oficina')">Activar</button><button type="button" (click)="unavailable('Inactivar oficina')">Inactivar</button></div></div></fieldset>
-        <fieldset><legend>RESPONSABLES</legend><ng-container *ngTemplateOutlet="records"/></fieldset>
-        <div class="classic-actions"><button type="button" (click)="unavailable('Activar responsable')">Activar</button><button type="button" (click)="unavailable('Inactivar responsable')">Inactivar</button><button type="button" (click)="newResponsible()">Nuevo</button><button type="button" (click)="editSelected()" [disabled]="!selectedRecord">Modificar</button><button type="button" disabled>Guardar</button><button type="button" disabled>Deshacer</button></div>
+        <div class="reference-banner">OFICINA</div>
+        <div class="office-content">
+          <div class="office-top"><div class="office-fields"><label>Oficina <input readonly [value]="catalogRecord?.['codigo'] ?? ''"/><select [ngModel]="catalogId()" (ngModelChange)="pickCatalog($event)"><option value="">Seleccione</option>@for (row of catalogRows(); track getId(row)) {<option [value]="getId(row)">{{ row['nombre'] }}</option>}</select><input readonly [value]="catalogRecord?.['estado'] ?? ''"/></label><label>Observación <textarea readonly [value]="catalogRecord?.['observacion'] ?? ''"></textarea></label></div><div class="classic-actions vertical"><button type="button" (click)="openCatalogEditor('oficinas',false)">Nuevo</button><button type="button" (click)="openCatalogEditor('oficinas',true)" [disabled]="!catalogRecord">Modificar</button><button type="button" (click)="unavailable('Activar oficina')" [disabled]="!catalogRecord">Activar</button><button type="button" (click)="unavailable('Inactivar oficina')" [disabled]="!catalogRecord">Inactivar</button></div></div>
+          <ng-container *ngTemplateOutlet="records"/>
+          <div class="classic-actions reference-buttons"><button type="button" (click)="unavailable('Activar responsable')" [disabled]="!selectedRecord">Activar</button><button type="button" (click)="unavailable('Inactivar responsable')" [disabled]="!selectedRecord">Inactivar</button><button type="button" (click)="newResponsible()">Nuevo</button><button type="button" (click)="editSelected()" [disabled]="!selectedRecord">Modificar</button><button type="button" disabled>Guardar</button><button type="button" disabled>Deshacer</button><button type="button" (click)="closeModule()">Salir</button></div>
+        </div>
       }
       @case ('reportes') {
         <h2>REPORTES</h2><div class="classic-actions"><button type="button" (click)="selectResource('reportes')">Reportes guardados</button><button type="button" (click)="selectResource('generar-reportes')">Reportes generados</button></div><ng-container *ngTemplateOutlet="generic"/>
@@ -78,14 +87,14 @@
         <h2>LOCALIZACION DE ARCHIVOS</h2><fieldset><legend>Directorio donde se encuentra la Base de Datos</legend><div class="classic-fields"><label><span>Servicio de demostración</span><input readonly [value]="apiBase"/></label></div><p>La versión web utiliza una API, no directorios DBF locales.</p><ng-container *ngTemplateOutlet="records"/></fieldset><div class="classic-actions"><button type="button" (click)="unavailable('Cambiar directorio')">...</button><button type="button" (click)="unavailable('Grabar directorio')">Grabar</button></div>
       }
     }
-    <div class="classic-actions end"><button type="button" (click)="closeModule()">Salir</button></div>
+    @if (!referenceCatalog && !(moduleKey() === 'activos' && activeResource() === 'activos-fijos')) {<div class="classic-actions end"><button type="button" (click)="closeModule()">Salir</button></div>}
   </div>
   <ng-template #records>
         <div class="table-wrap">
       <table>
         <thead>
           <tr>
-            @if (moduleKey() !== 'unidad') {<th class="row-number">N.º</th>}
+            @if (moduleKey() !== 'unidad' && !referenceCatalog) {<th class="row-number">N.º</th>}
             @for (column of currentResource.columns; track column.key) {
               <th>{{ column.label }}</th>
             }
@@ -98,13 +107,14 @@
               (click)="selectRow(row)"
               (dblclick)="editRow(row)"
             >
-              @if (moduleKey() !== 'unidad') {<td class="row-number">{{ i + 1 }}</td>}
+              @if (moduleKey() !== 'unidad' && !referenceCatalog) {<td class="row-number">{{ i + 1 }}</td>}
               @for (column of currentResource.columns; track column.key) {
                 <td>{{ formatValue(row[column.key], column.key) }}</td>
               }
             </tr>
           }
-          @if (!loading() && displayRows.length === 0) {
+          @for (blank of fillerRows; track blank) {<tr class="filler-row">@for (column of currentResource.columns; track column.key) {<td>&nbsp;</td>}</tr>}
+          @if (!loading() && displayRows.length === 0 && !referenceCatalog) {
             <tr>
               <td class="empty-state" [attr.colspan]="currentResource.columns.length + (moduleKey() === 'unidad' ? 0 : 1)">
                 No hay registros para mostrar. Utilice «Nuevo» para registrar información.
@@ -124,7 +134,7 @@
     <ng-container *ngTemplateOutlet="records"/>
     <div class="classic-actions"><button type="button" (click)="newRecord()" [disabled]="currentResource.readOnly">Nuevo</button><button type="button" (click)="editSelected()" [disabled]="!selectedRecord || currentResource.readOnly">Modificar</button><button type="button" (click)="deleteSelected()" [disabled]="!selectedRecord || currentResource.readOnly">Eliminar</button><button type="button" (click)="exportCsv()">Exportar CSV</button></div>
   </ng-template>
-  @if (formOpen()) {
+  @if (formOpen() && !inlineAsset) {
     <div class="form-backdrop">
       <section class="form-window" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
         <header>
