@@ -15,7 +15,7 @@ import java.io.IOException;
 class DemoAuth extends OncePerRequestFilter {
  private final Map<String,Long> tokens=new ConcurrentHashMap<>();
  synchronized String login(String user,String pass){
-  if(!"demo".equals(user)||!"demo".equals(pass)) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Credenciales demo incorrectas");
+  if(!("demo".equals(user)&&"demo".equals(pass)) && !("admin".equals(user)&&"admin".equals(pass))) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Credenciales demo incorrectas");
   long now=System.currentTimeMillis(); tokens.values().removeIf(x->x<now);
   if(tokens.size()>=1000)throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,"Limite de sesiones de demo");
   String token=UUID.randomUUID().toString();tokens.put(token,now+3600000);return token;
@@ -30,7 +30,7 @@ class DemoAuth extends OncePerRequestFilter {
   }chain.doFilter(req,res);
  }
 }
-@RestController @Tag(name="Iniciar sesión",description="Acceso exclusivo a la demostracion. Credenciales publicas demo/demo.")
+@RestController @Tag(name="Iniciar sesión",description="Acceso exclusivo a la demostracion. Credenciales publicas demo/demo o admin/admin; mismo acceso de prueba.")
 class LoginController {
  private final DemoAuth auth; LoginController(DemoAuth auth){this.auth=auth;}
  record Credenciales(String usuario,String password){}
