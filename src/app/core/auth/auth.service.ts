@@ -38,6 +38,7 @@ export class AuthService {
       retry({ count: 1, delay: (error: HttpErrorResponse) => [0, 502, 503, 504].includes(error.status) ? timer(2500) : throwError(() => error) }),
       tap((response) => {
         if (!response?.token || typeof response.token !== 'string') throw new Error('El servidor no devolvió una sesión válida.');
+        this.removeStorage('vsiaf_demo_context');
         this._token.set(response.token);
         this.writeStorage('vsiaf_demo_token', response.token);
         this.writeStorage('vsiaf_demo_user', credentials.username);
@@ -53,6 +54,7 @@ export class AuthService {
 
   selectUnit(codigo: string, nombre: string, entidad: string): void {
     this._session.update(session => session ? { ...session, unidad: { codigo, nombre }, entidad: { codigo: entidad, nombre: entidad } } : null);
+    this.writeStorage('vsiaf_demo_context',JSON.stringify(this._session()));
   }
 
   logout(): void {
@@ -60,12 +62,14 @@ export class AuthService {
     this._session.set(null);
     this.removeStorage('vsiaf_demo_token');
     this.removeStorage('vsiaf_demo_user');
+    this.removeStorage('vsiaf_demo_context');
   }
 
   private restoreSession(): Session | null {
     const token = this.readStorage('vsiaf_demo_token');
     const user = this.readStorage('vsiaf_demo_user');
     if (!token || !user) return null;
+    try {const raw=this.readStorage('vsiaf_demo_context');if(raw){const session=JSON.parse(raw);if(session?.usuario===user)return session;}}catch{}
     return { usuario: user, backups: '—', entidad: null, unidad: null };
   }
 

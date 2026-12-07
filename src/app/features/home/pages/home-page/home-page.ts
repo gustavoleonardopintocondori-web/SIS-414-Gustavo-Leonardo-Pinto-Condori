@@ -49,7 +49,7 @@ const RESOURCES: Record<string, ResourceDef> = {
     title: 'Activos fijos',
     endpoint: 'activos-fijos',
     columns: [c('codigo', 'Código'), c('descripcion', 'Descripción'), c('valorAdquisicion', 'Valor de adquisición'), c('fechaAdquisicion', 'Fecha'), c('estadoId', 'Estado'), c('unidadId', 'Unidad')],
-    fields: [f('codigo', 'Código del activo', 'text', true), f('descripcion', 'Descripción', 'text', true), f('valorAdquisicion', 'Valor de adquisición', 'number'), f('fechaAdquisicion', 'Fecha de adquisición', 'date'), f('estadoId', 'Código de estado', 'number'), f('unidadId', 'Unidad administrativa')],
+    fields: [f('codigo', 'Código del activo', 'text', true), f('descripcion', 'Descripción', 'text', true), f('valorAdquisicion', 'Valor de adquisición', 'number'), f('fechaAdquisicion', 'Fecha de adquisición', 'date'), f('estadoId', 'Código de estado', 'number'), f('unidadId', 'Unidad administrativa'), f('codigoAdt','Código ADI'), f('grupoId','Grupo','number'), f('auxiliarId','Auxiliar','number'), f('oficinaId','Oficina','number'), f('responsableId','Responsable','number'), f('cargo','Cargo'), f('observaciones','Observaciones','textarea'), f('rube','ID bien'), f('organismoId','Organismo financiador','number'), f('convenio','Nro. convenio'), f('depAcuInicial','Depreciación acumulada inicial','number')],
   },
   'auxiliares': {
     title: 'Auxiliares',
@@ -133,7 +133,7 @@ const RESOURCES: Record<string, ResourceDef> = {
     title: 'Oficinas',
     endpoint: 'oficinas',
     columns: [c('codigo', 'Código'), c('nombre', 'Nombre'), c('unidadId', 'Unidad')],
-    fields: [f('codigo', 'Código', 'text', true), f('nombre', 'Nombre de oficina', 'text', true), f('unidadId', 'Unidad administrativa')],
+    fields: [f('codigo', 'Código', 'text', true), f('nombre', 'Nombre de oficina', 'text', true), f('unidadId', 'Unidad administrativa'),f('observacion','Observación','textarea'),f('estado','Estado')],
   },
   'org-user': {
     title: 'Usuarios por organización',
@@ -163,7 +163,7 @@ const RESOURCES: Record<string, ResourceDef> = {
     title: 'Responsables',
     endpoint: 'responsables',
     columns: [c('codigo', 'Cod.'), c('nombre', 'Responsable'), c('cargo', 'Cargo'), c('ci', 'CI'), c('expedido', 'Expedido'), c('estado', 'Estado')],
-    fields: [f('codigo', 'Código', 'text', true), f('nombre', 'Nombre completo', 'text', true), f('cargo', 'Cargo'), f('ci', 'Cédula de identidad'), f('oficinaId', 'ID de oficina', 'number')],
+    fields: [f('codigo', 'Código', 'text', true), f('nombre', 'Nombre completo', 'text', true), f('cargo', 'Cargo'), f('ci', 'Cédula de identidad'), f('oficinaId', 'ID de oficina', 'number'),f('expedido','Expedido'),f('estado','Estado')],
   },
   'revalorizaciones': {
     title: 'Revalorizaciones',
@@ -254,12 +254,11 @@ export class HomePage {
   protected prepareReport():void {
     const f=this.reportFilters(); const from=Number(f['desde']||0), to=Number(f['hasta']||0);
     if(from && to && from>to){this.errorMessage.set('El año inicial no puede ser mayor al año final.');return;}
-    if(['grupoId','auxiliarId','oficinaId','responsableId'].some(k=>f[k])){this.errorMessage.set('El esquema de activos de la API de demostración todavía no guarda estas relaciones. Utilice Todos.');return;}
     this.http.get<Row[]>(this.apiBase+'/activos-fijos').subscribe({next:rows=>{
       if(this.moduleKey()!=='reportes')return;
       const list=rows.filter(row=>{
         const year=Number(String(row['fechaAdquisicion']??'').slice(0,4));
-        return (!f['unidadId']||String(row['unidadId']??'')===f['unidadId'])&&(!f['activoId']||this.getId(row)===f['activoId'])&&(!from||(year&&year>=from))&&(!to||(year&&year<=to));
+        return ['grupoId','auxiliarId','oficinaId','responsableId'].every(k=>!f[k]||String(row[k]??'')===f[k])&&(!f['unidadId']||String(row['unidadId']??'')===f['unidadId'])&&(!f['activoId']||this.getId(row)===f['activoId'])&&(!from||(year&&year>=from))&&(!to||(year&&year<=to));
       });
       this.reportResults.set(list);
       if(list.length)this.notify('Reporte generado correctamente. Registros encontrados: '+list.length+'.');else this.errorMessage.set('No se encontraron registros para los criterios seleccionados.');
@@ -322,7 +321,7 @@ export class HomePage {
       this.catalogId.set(this.catalogRows().length ? this.getId(this.catalogRows()[0]) : '');
     }, error: error => this.errorMessage.set(this.readError(error, 'No se pudo cargar el catálogo.'))});
   }
-  protected pickCatalog(id: string): void { this.catalogId.set(id); }
+  protected pickCatalog(id: string): void { this.catalogId.set(id);this.selectedId.set(null); }
   protected openCatalogEditor(key: string, editing: boolean): void {
     const row = this.catalogRecord;
     this.selectResource(key);
@@ -337,6 +336,7 @@ export class HomePage {
   protected get displayRows(): Row[] {
     const key = this.activeResource();
     if (key === 'auxiliares' && this.catalogId()) return this.visibleRows().filter(row => String(row['grupoId']) === this.catalogId());
+    if (key === 'responsables' && this.catalogId()) return this.visibleRows().filter(row => String(row['oficinaId']) === this.catalogId());
     return this.visibleRows();
   }
   protected newAuxiliary(): void {
@@ -373,6 +373,12 @@ export class HomePage {
     this.setField('activoId', id ?? '');
   }
 
+  protected changeStatus(resource:'oficinas'|'responsables',active:boolean):void {
+    const row=resource==='oficinas'?this.catalogRecord:this.selectedRecord;
+    if(!row){this.errorMessage.set('Seleccione un registro.');return;}
+    const label=active?'activar':'inactivar';
+    this.ask('¿Desea '+label+' el registro seleccionado?',()=>this.http.put<Row>(this.apiBase+'/'+resource+'/'+encodeURIComponent(this.getId(row)),{...row,estado:active?'ACTIVO':'INACTIVO'}).subscribe({next:()=>{if(resource==='oficinas')this.loadCatalog('oficinas');else this.load();this.notify('Registro '+(active?'activado':'inactivado')+' correctamente.');},error:e=>this.errorMessage.set(this.readError(e,'No se pudo cambiar el estado.'))}));
+  }
   protected unavailable(label: string): void {
     this.dismissMessage();this.errorMessage.set(label + ': operación no disponible en la demostración académica. No se realizaron cambios.');
   }
@@ -420,7 +426,7 @@ export class HomePage {
 
   protected requestCloseForm(): void {
     if (this.saving()) return;
-    this.confirmation.set({ text: '¿Desea cancelar la operación? Los cambios no guardados se perderán.', action: () => { this.closeForm(); this.notify('Operación cancelada. Los cambios no fueron guardados.'); } });
+    this.confirmation.set({ text: '¿Desea cancelar la operación? Los cambios no guardados se perderán.', action: () => { this.closeForm(); if(this.activeResource()==='grupos-contables'&&this.moduleKey()==='grupos')this.selectResource('auxiliares');else if(this.activeResource()==='oficinas'&&this.moduleKey()==='oficinas')this.selectResource('responsables');this.notify('Operación cancelada. Los cambios no fueron guardados.'); } });
   }
 
   protected readonly visibleRows = computed(() => {
@@ -502,7 +508,7 @@ export class HomePage {
       next: (data) => {
         if (this.activeResource() !== def.endpoint || !this.moduleKey()) return;
         this.rows.set(Array.isArray(data) ? data : []);
-        if (this.activeResource() === 'activos-fijos' && this.rows().length) this.selectedId.set(this.getId(this.rows()[0]));
+        if (this.activeResource() === 'activos-fijos' && this.visibleRows().length) this.selectedId.set(this.getId(this.visibleRows()[0]));
         else this.selectedId.set(null);
         if(announce){const count=this.displayRows.length; if(count)this.notify('Búsqueda finalizada. Registros encontrados: '+count+'.');else this.errorMessage.set('No se encontraron registros con el criterio indicado.');}
       },
@@ -527,6 +533,8 @@ export class HomePage {
     if (this.currentResource.readOnly) return;
     const initial: Row = {};
     for (const field of this.currentResource.fields) initial[field.key] = field.type === 'checkbox' ? false : '';
+    if(this.activeResource()==='activos-fijos'){initial['unidadId']=this.session()?.unidad?.codigo ?? '';initial['fechaAdquisicion']=this.todayString();}
+    if(['oficinas','responsables'].includes(this.activeResource()))initial['estado']='ACTIVO';
     if (this.activeResource() === 'unidades-admin') { initial['ENTIDAD'] = this.session()?.entidad?.codigo ?? ''; initial['ESTADOUNI'] = 1; }
     this.formValues.set(initial);
     this.editingId.set(null);
@@ -562,6 +570,7 @@ export class HomePage {
     const def = this.currentResource;
     if (def.readOnly) return;
     const payload: Row = { ...this.formValues() };
+    for(const field of def.fields)if(field.type==='number'&&payload[field.key]==='')payload[field.key]=null;
     if (this.activeResource() === 'usuarios' && !payload['psw']) delete payload['psw'];
     const missing = def.fields.find(field => field.required && (payload[field.key] === null || payload[field.key] === undefined || String(payload[field.key]).trim() === ''));
     if (missing) {
