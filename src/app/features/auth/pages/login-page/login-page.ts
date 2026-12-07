@@ -20,6 +20,8 @@ export class LoginPage {
 
   protected readonly error = signal<string | null>(null);
   protected readonly loading = signal(false);
+  protected readonly success = signal(false);
+  protected completeLogin():void {this.success.set(false);if(this.embedded)this.accepted.emit();void this.router.navigateByUrl('/home');}
 
   protected readonly form = this.fb.nonNullable.group({
     username: ['', Validators.required],
@@ -29,6 +31,7 @@ export class LoginPage {
   protected submit(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.error.set('Debe ingresar el nombre del usuario y la contraseña.');
       return;
     }
     const values = this.form.getRawValue();
@@ -42,7 +45,7 @@ export class LoginPage {
     this.error.set(null);
     this.loading.set(true);
     this.auth.login(credentials).subscribe({
-      next: () => {this.loading.set(false); if(this.embedded){this.accepted.emit(); void this.router.navigateByUrl('/home');}else void this.router.navigateByUrl('/home');},
+      next: () => {this.loading.set(false);this.success.set(true);},
       error: (err: HttpErrorResponse) => {
         this.loading.set(false);
         const backendMessage =
@@ -51,7 +54,7 @@ export class LoginPage {
         if (backendMessage) {
           this.error.set(`${backendMessage} (HTTP ${err.status})`);
         } else if (err.status === 401 || err.status === 403) {
-          this.error.set('El servidor rechazó el acceso de demostración (HTTP ' + err.status + ').');
+          this.error.set('Nombre de usuario o contraseña incorrectos. (HTTP ' + err.status + ').');
         } else {
           this.error.set('No se pudo conectar con el servidor (HTTP ' + err.status + ').');
         }

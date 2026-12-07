@@ -19,14 +19,12 @@
       <input type="password" formControlName="password" autocomplete="new-password" name="vsiaf-demo-pass" />
     </label>
 
-    @if (error(); as message) {
-      <p class="error" role="alert">{{ message }}</p>
-    }
+
 
     <div class="actions">
       <strong>NOTA: Es sensible al contexto</strong>
       <div class="action-buttons">
-        <button type="submit" [disabled]="loading()">Aceptar</button>
+        <button type="submit" [disabled]="loading() || success()">Aceptar</button>
       </div>
     </div>
   </form>
@@ -37,3 +35,7 @@
     <strong>Todos los derechos reservados</strong>
   </footer>
 </section>
+
+@if(error() || success()){
+<div class="login-alert-layer"><section class="login-alert" role="alertdialog" aria-modal="true"><header>Microsoft Visual FoxPro</header><div><b [class.invalid]="!!error()">{{error()?'×':'i'}}</b><span>{{error() || 'Identificación del usuario correcta.'}}</span></div><footer><button type="button" (click)="success() ? completeLogin() : error.set(null)">Aceptar</button></footer></section></div>
+}

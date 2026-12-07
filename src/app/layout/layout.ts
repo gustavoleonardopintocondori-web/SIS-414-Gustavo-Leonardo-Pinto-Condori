@@ -27,7 +27,10 @@ export class Layout {
   protected readonly aboutOpen = signal(false);
   protected readonly loginOpen = signal(false);
   protected readonly backupQuestion = signal(false);
-  protected finishBackupQuestion(yes:boolean):void { this.backupQuestion.set(false); if(yes){this.active.set('Respaldos BD');void this.router.navigateByUrl('/home?module=respaldos');} }
+  protected readonly exitQuestion = signal(false);
+  protected readonly notice = signal('');
+  protected finishExit(yes:boolean):void {this.exitQuestion.set(false);if(yes)this.logout();else this.notice.set('Salida cancelada.');}
+  protected finishBackupQuestion(yes:boolean):void { this.backupQuestion.set(false); if(yes){this.active.set('Respaldos BD');void this.router.navigateByUrl('/home?module=respaldos');}else this.notice.set('Acceso a respaldos cancelado.'); }
   protected readonly active = signal<string | null>(null);
 
   private static readonly THEMES = [

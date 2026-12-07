@@ -262,6 +262,7 @@ export class HomePage {
         return (!f['unidadId']||String(row['unidadId']??'')===f['unidadId'])&&(!f['activoId']||this.getId(row)===f['activoId'])&&(!from||(year&&year>=from))&&(!to||(year&&year<=to));
       });
       this.reportResults.set(list);
+      if(list.length)this.notify('Reporte generado correctamente. Registros encontrados: '+list.length+'.');else this.errorMessage.set('No se encontraron registros para los criterios seleccionados.');
     },error:e=>this.errorMessage.set(this.readError(e,'No se pudo generar el reporte.'))});
   }
   protected exportPreparedReport():void {
@@ -269,6 +270,7 @@ export class HomePage {
     const columns=RESOURCES['activos-fijos'].columns;
     const lines=[columns.map(c=>this.csvCell(c.label)).join(';'),...rows.map(row=>columns.map(c=>this.csvCell(this.formatValue(row[c.key],c.key))).join(';'))];
     this.download(new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'}),'reporte-activos.csv');
+    this.notify('Archivo CSV preparado. Se inició la descarga.');
   }
   private readDirectory():string {try{return localStorage.getItem('vsiaf-demo-directory')||'C:\\vsiaf\\';}catch{return 'C:\\vsiaf\\';}}
   protected saveDirectory():void {
@@ -352,8 +354,7 @@ export class HomePage {
   protected selectUnit(): void {
     const row = this.selectedRecord;
     if (!row || this.activeResource() !== 'unidades-admin') return;
-    this.auth.selectUnit(String(row['UNIDAD']), String(row['DESCRIP'] ?? ''), String(row['ENTIDAD']));
-    this.closeModule();
+    this.ask('¿Desea seleccionar la unidad administrativa '+row['UNIDAD']+'?',()=>{this.auth.selectUnit(String(row['UNIDAD']), String(row['DESCRIP'] ?? ''), String(row['ENTIDAD']));this.notify('Unidad administrativa seleccionada correctamente.',()=>void this.router.navigateByUrl('/home'));});
   }
 
   protected duplicateAsset(): void {
@@ -373,7 +374,7 @@ export class HomePage {
   }
 
   protected unavailable(label: string): void {
-    this.errorMessage.set(label + ': operación no disponible en la demostración académica.');
+    this.dismissMessage();this.errorMessage.set(label + ': operación no disponible en la demostración académica. No se realizaron cambios.');
   }
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -395,10 +396,15 @@ export class HomePage {
   protected readonly errorMessage = signal('');
   protected readonly successMessage = signal('');
   protected readonly confirmation = signal<{ text: string; action: () => void } | null>(null);
+  protected readonly afterMessage = signal<(() => void) | null>(null);
+  protected notify(text:string, after?:()=>void):void {this.errorMessage.set('');this.successMessage.set(text);this.afterMessage.set(after ?? null);}
+  protected ask(text:string,action:()=>void):void {this.dismissMessage();this.confirmation.set({text,action});}
+  protected acknowledgeMessage():void {const after=this.afterMessage();this.dismissMessage();after?.();}
 
   protected dismissMessage(): void {
     this.errorMessage.set('');
     this.successMessage.set('');
+    this.afterMessage.set(null);
   }
 
   protected confirmAction(): void {
@@ -409,11 +415,12 @@ export class HomePage {
 
   protected cancelAction(): void {
     this.confirmation.set(null);
+    this.notify('Operación cancelada. No se realizaron cambios.');
   }
 
   protected requestCloseForm(): void {
     if (this.saving()) return;
-    this.confirmation.set({ text: '¿Desea cancelar la operación? Los cambios no guardados se perderán.', action: () => { this.closeForm(); this.dismissMessage(); } });
+    this.confirmation.set({ text: '¿Desea cancelar la operación? Los cambios no guardados se perderán.', action: () => { this.closeForm(); this.notify('Operación cancelada. Los cambios no fueron guardados.'); } });
   }
 
   protected readonly visibleRows = computed(() => {
@@ -445,7 +452,8 @@ export class HomePage {
   }
 
   protected closeModule(): void {
-    void this.router.navigateByUrl('/home');
+    if(this.saving())return;
+    this.ask(this.formOpen() || this.backupCreating() ? '¿Desea salir sin guardar los cambios?' : '¿Desea salir de esta ventana?', () => { this.closeForm(); this.backupCreating.set(false); void this.router.navigateByUrl('/home'); });
   }
 
   protected get currentModule(): ModuleDef {
@@ -482,7 +490,9 @@ export class HomePage {
     this.load();
   }
 
-  protected load(): void {
+  protected searchRecords():void {this.load(true);}
+  protected finishSearch(accepted:boolean):void {this.assetSearch.set(false);if(!accepted){this.searchText.set('');this.notify('Búsqueda cancelada.');}else this.notify('Registro seleccionado correctamente.');}
+  protected load(announce = false): void {
     const def = this.currentResource;
     this.loading.set(true);
     this.errorMessage.set('');
@@ -494,6 +504,7 @@ export class HomePage {
         this.rows.set(Array.isArray(data) ? data : []);
         if (this.activeResource() === 'activos-fijos' && this.rows().length) this.selectedId.set(this.getId(this.rows()[0]));
         else this.selectedId.set(null);
+        if(announce){const count=this.displayRows.length; if(count)this.notify('Búsqueda finalizada. Registros encontrados: '+count+'.');else this.errorMessage.set('No se encontraron registros con el criterio indicado.');}
       },
       error: (error) => {
         if (this.activeResource() !== def.endpoint || !this.moduleKey()) return;
@@ -526,7 +537,7 @@ export class HomePage {
 
   protected editSelected(): void {
     const row = this.selectedRecord;
-    if (!row || this.currentResource.readOnly) return;
+    if (!row || this.currentResource.readOnly) {this.errorMessage.set('Seleccione un registro que pueda modificar.');return;}
     const values: Row = {};
     for (const field of this.currentResource.fields) {
       values[field.key] = field.key === 'psw' ? '' : (row[field.key] ?? (field.type === 'checkbox' ? false : ''));
@@ -547,6 +558,7 @@ export class HomePage {
   }
 
   protected save(): void {
+    if(this.saving())return;
     const def = this.currentResource;
     if (def.readOnly) return;
     const payload: Row = { ...this.formValues() };
@@ -558,6 +570,11 @@ export class HomePage {
     }
     const id = this.editingId();
     const key = this.activeResource();
+    this.ask(id === null ? '¿Desea guardar los datos ingresados?' : '¿Desea guardar las modificaciones realizadas?',()=>this.persistRecord(def,payload,id,key));
+  }
+
+  private persistRecord(def:ResourceDef,payload:Row,id:string|null,key:string):void {
+    if(this.saving())return;
     const url = `${this.apiBase}/${def.endpoint}${id === null ? '' : `/${encodeURIComponent(id)}`}`;
     this.saving.set(true);
     this.errorMessage.set('');
@@ -581,14 +598,14 @@ export class HomePage {
     if (!row || this.currentResource.readOnly) return;
     const id = this.getId(row);
     const endpoint = this.currentResource.endpoint;
-    this.confirmation.set({ text: '¿Está seguro de eliminar el registro seleccionado?', action: () => this.deleteRecord(endpoint, id) });
+    this.ask(endpoint==='respaldos' ? '¿Está seguro de borrar el respaldo seleccionado?' : '¿Está seguro de eliminar el registro seleccionado?',()=>this.deleteRecord(endpoint,id));
   }
 
   private deleteRecord(endpoint: string, id: string): void {
     this.dismissMessage();
     this.http.delete(`${this.apiBase}/${endpoint}/${encodeURIComponent(id)}`).subscribe({
       next: () => {
-        this.successMessage.set('El registro fue eliminado correctamente.');
+        this.notify(endpoint==='respaldos' ? 'El respaldo fue borrado correctamente.' : 'El registro fue eliminado correctamente.');
         this.load();
       },
       error: (error) => this.errorMessage.set(this.readError(error, 'No se pudo eliminar el registro.')),
@@ -619,7 +636,12 @@ export class HomePage {
     this.backupDescription.set('');
     this.backupCreating.set(true);
   }
+  protected cancelBackup():void {if(this.saving())return;this.ask('¿Desea cancelar la creación del respaldo?',()=>{this.backupCreating.set(false);this.notify('Creación del respaldo cancelada.');});}
   protected createBackup(): void {
+    if (this.saving()) return;
+    this.ask('¿Desea realizar una copia de seguridad de los datos de prueba?',()=>this.persistBackup());
+  }
+  private persistBackup():void {
     if (this.saving()) return;
     const name = this.backupDescription().trim() || `Respaldo ${new Date().toLocaleString()}`;
     this.saving.set(true);
@@ -627,7 +649,7 @@ export class HomePage {
       next: () => {
         this.backupCreating.set(false);
         this.selectResource('respaldos');
-        this.successMessage.set('Respaldo de demostración creado.');
+        this.notify('La copia de seguridad de los datos de prueba fue creada correctamente.');
       },
       error: (error) => this.errorMessage.set(this.readError(error, 'No se pudo crear el respaldo.')),
     });
@@ -637,10 +659,10 @@ export class HomePage {
     const row = this.selectedRecord;
     if (!row) return;
     const id = this.getId(row);
-    this.http.post(`${this.apiBase}/respaldos/${encodeURIComponent(id)}/copiar-a`, {}).subscribe({
-      next: (data) => this.downloadJson(data, `respaldo-${id}.json`),
+    this.ask('¿Desea copiar el respaldo seleccionado?',()=>this.http.post(`${this.apiBase}/respaldos/${encodeURIComponent(id)}/copiar-a`, {}).subscribe({
+      next: (data) => {this.downloadJson(data, `respaldo-${id}.json`);this.notify('Copia de seguridad preparada. Se inició la descarga.');},
       error: (error) => this.errorMessage.set(this.readError(error, 'No se pudo exportar el respaldo.')),
-    });
+    }));
   }
 
   protected generateReport(): void {
@@ -671,7 +693,7 @@ export class HomePage {
   }
 
   protected printTable(): void {
-    window.print();
+    this.ask('¿Desea abrir la ventana de impresión?',()=>window.print());
   }
 
   protected getId(row: Row): string {
@@ -713,6 +735,9 @@ export class HomePage {
   }
 
   private readError(error: any, fallback: string): string {
-    return error?.error?.mensaje || error?.error?.message || error?.message || fallback;
+    if(error?.status===0)return 'No se pudo establecer conexión con el servidor. Verifique su conexión e intente nuevamente.';
+    if(error?.status===401||error?.status===403)return 'Acceso no autorizado o sesión vencida. Inicie sesión nuevamente.';
+    const detail=error?.error?.mensaje || error?.error?.message || error?.error?.error;
+    return detail && typeof detail==='string' ? fallback+' '+detail : fallback+(error?.status ? ' (HTTP '+error.status+').' : '');
   }
 }

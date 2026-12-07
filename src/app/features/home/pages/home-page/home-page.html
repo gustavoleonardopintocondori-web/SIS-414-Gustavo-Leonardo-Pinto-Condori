@@ -41,7 +41,7 @@
             </div>
           </div>
           @if (assetSearch()) {
-            <div class="search-overlay"><fieldset class="search-window"><legend>SELECCION DE CRITERIO DE BUSQUEDA</legend><div class="classic-actions"><input placeholder="Código o descripción" [ngModel]="searchText()" (ngModelChange)="searchText.set($event)"/><button type="button" (click)="searchText.set('')">Limpiar</button><button type="button" (click)="load()">Buscar</button></div><h3>REGISTROS ENCONTRADOS</h3><ng-container *ngTemplateOutlet="records"/><div class="classic-actions end"><button type="button" (click)="assetSearch.set(false)" [disabled]="!selectedRecord">Aceptar</button><button type="button" (click)="assetSearch.set(false)">Cancelar</button></div></fieldset></div>
+            <div class="search-overlay"><fieldset class="search-window"><legend>SELECCION DE CRITERIO DE BUSQUEDA</legend><div class="classic-actions"><input placeholder="Código o descripción" [ngModel]="searchText()" (ngModelChange)="searchText.set($event)"/><button type="button" (click)="searchText.set('')">Limpiar</button><button type="button" (click)="searchRecords()">Buscar</button></div><h3>REGISTROS ENCONTRADOS</h3><ng-container *ngTemplateOutlet="records"/><div class="classic-actions end"><button type="button" (click)="finishSearch(true)" [disabled]="!selectedRecord">Aceptar</button><button type="button" (click)="finishSearch(false)">Cancelar</button></div></fieldset></div>
           }
         } @else {
           <h2>{{ currentResource.title | uppercase }}</h2><ng-container *ngTemplateOutlet="generic"/>
@@ -123,7 +123,7 @@
           <small class="backup-note">Réplica académica · copias JSON de datos de prueba.</small>
         </div>
         @if(backupCreating()){
-          <div class="form-backdrop"><section class="form-window backup-create" role="dialog" aria-modal="true"><header><h2>RESPALDAR</h2><button type="button" class="close" (click)="backupCreating.set(false)" [disabled]="saving()">×</button></header><div class="backup-create-body"><label>Descripción<textarea [ngModel]="backupDescription()" (ngModelChange)="backupDescription.set($event)" [disabled]="saving()"></textarea></label></div><footer><button type="button" (click)="createBackup()" [disabled]="saving()">{{saving() ? 'Guardando...' : 'Aceptar'}}</button><button type="button" (click)="backupCreating.set(false)" [disabled]="saving()">Cancelar</button></footer></section></div>
+          <div class="form-backdrop"><section class="form-window backup-create" role="dialog" aria-modal="true"><header><h2>RESPALDAR</h2><button type="button" class="close" (click)="cancelBackup()" [disabled]="saving()">×</button></header><div class="backup-create-body"><label>Descripción<textarea [ngModel]="backupDescription()" (ngModelChange)="backupDescription.set($event)" [disabled]="saving()"></textarea></label></div><footer><button type="button" (click)="createBackup()" [disabled]="saving()">{{saving() ? 'Guardando...' : 'Aceptar'}}</button><button type="button" (click)="cancelBackup()" [disabled]="saving()">Cancelar</button></footer></section></div>
         }
       }
       @case ('unidad') {
@@ -180,7 +180,7 @@
   </ng-template>
   <ng-template #generic>
     <h3>{{ currentResource.title | uppercase }}</h3>
-    <div class="classic-actions"><input placeholder="Buscar" [ngModel]="searchText()" (ngModelChange)="searchText.set($event)"/><button type="button" (click)="load()">Buscar</button></div>
+    <div class="classic-actions"><input placeholder="Buscar" [ngModel]="searchText()" (ngModelChange)="searchText.set($event)"/><button type="button" (click)="searchRecords()">Buscar</button></div>
     <ng-container *ngTemplateOutlet="records"/>
     <div class="classic-actions"><button type="button" (click)="newRecord()" [disabled]="currentResource.readOnly">Nuevo</button><button type="button" (click)="editSelected()" [disabled]="!selectedRecord || currentResource.readOnly">Modificar</button><button type="button" (click)="deleteSelected()" [disabled]="!selectedRecord || currentResource.readOnly">Eliminar</button><button type="button" (click)="exportCsv()">Exportar CSV</button></div>
   </ng-template>
@@ -243,7 +243,7 @@
   @if (confirmation(); as dialog) {
     <div class="dialog-layer">
       <section class="classic-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirmation-title">
-        <header id="confirmation-title">V.SIAF <button type="button" aria-label="Cerrar" (click)="cancelAction()">×</button></header>
+        <header id="confirmation-title">Microsoft Visual FoxPro <button type="button" aria-label="Cerrar" (click)="cancelAction()">×</button></header>
         <div class="dialog-content"><span class="dialog-symbol question" aria-hidden="true">?</span><span>{{ dialog.text }}</span></div>
         <footer><button type="button" (click)="confirmAction()">Aceptar</button><button type="button" (click)="cancelAction()">Cancelar</button></footer>
       </section>
@@ -251,9 +251,9 @@
   } @else if (errorMessage() || successMessage()) {
     <div class="dialog-layer">
       <section class="classic-dialog" role="alertdialog" aria-modal="true" aria-labelledby="message-title">
-        <header id="message-title">V.SIAF <button type="button" aria-label="Cerrar" (click)="dismissMessage()">×</button></header>
+        <header id="message-title">Microsoft Visual FoxPro <button type="button" aria-label="Cerrar" (click)="acknowledgeMessage()">×</button></header>
         <div class="dialog-content"><span class="dialog-symbol" [class.error-symbol]="errorMessage()" aria-hidden="true">{{ errorMessage() ? '×' : 'i' }}</span><span>{{ errorMessage() || successMessage() }}</span></div>
-        <footer><button type="button" (click)="dismissMessage()">Aceptar</button></footer>
+        <footer><button type="button" (click)="acknowledgeMessage()">Aceptar</button></footer>
       </section>
     </div>
   }

@@ -118,3 +118,5 @@
 }
 
 :host.embedded{min-height:0;display:block}.window{max-width:calc(100vw - 24px)}.login{max-width:95%}
+
+.login-alert-layer{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:12px}.login-alert{width:min(340px,100%);background:#f7f8f4;border:1px solid #c0cdce;border-radius:6px;box-shadow:0 3px 12px #0002;font:12px Arial;color:#273c43}.login-alert header{padding:8px;color:#52636d}.login-alert>div{display:flex;align-items:center;gap:10px;padding:18px}.login-alert b{display:grid;place-content:center;background:#299bbd;color:white;border-radius:50%;width:32px;height:32px;font-size:23px;flex:none}.login-alert b.invalid{background:#bd4141}.login-alert footer{display:flex;justify-content:flex-end;padding:10px 15px;background:#eff2ee}.login-alert button{min-width:75px;border:1px solid #94a8ad;border-radius:3px;background:#fafbf8;padding:5px;cursor:pointer}
