@@ -4,7 +4,7 @@ import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { finalize } from 'rxjs';
+import { finalize, forkJoin } from 'rxjs';
 import { AuthService } from '@core/auth/auth.service';
 import { API_BASE_URL } from '@core/config/api.config';
 
@@ -226,6 +226,57 @@ export class HomePage {
   private readonly auth = inject(AuthService);
   protected readonly session = this.auth.session;
   protected readonly assetSearch = signal(false);
+  protected readonly reportCatalogs = signal<Record<string,Row[]>>({});
+  protected readonly reportFilters = signal<Record<string,string>>({});
+  protected readonly reportDate = signal(this.todayString());
+  protected readonly reportResults = signal<Row[] | null>(null);
+  protected readonly adminSection = signal(false);
+  protected readonly directory = signal(this.readDirectory());
+  protected readonly reportFields = [
+    {key:'grupoId',label:'Grupo',resource:'grupos-contables'},
+    {key:'auxiliarId',label:'Auxiliar',resource:'auxiliares'},
+    {key:'activoId',label:'Activo',resource:'activos-fijos'},
+    {key:'oficinaId',label:'Oficina',resource:'oficinas'},
+    {key:'responsableId',label:'Responsable',resource:'responsables'}
+  ];
+  protected todayString(): string {
+    const d = new Date(); return String(d.getFullYear())+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  }
+  protected reportPart(i:number): string { return this.reportDate().split('-')[i] ?? ''; }
+  protected reportMonth(): string { const d = new Date(this.reportDate()+'T12:00:00'); return Number.isNaN(d.getTime()) ? '' : d.toLocaleString('es-BO',{month:'long'}).toUpperCase(); }
+  protected reportFilter(key:string,value:string):void { this.reportFilters.update(old=>({...old,[key]:value})); this.reportResults.set(null); }
+  protected loadReportCatalogs():void {
+    this.reportFilters.set({unidadId:this.session()?.unidad?.codigo ?? ''}); this.reportResults.set(null);
+    const requests: Record<string,import('rxjs').Observable<Row[]>> = {};
+    for (const name of ['unidades-admin','grupos-contables','auxiliares','activos-fijos','oficinas','responsables']) requests[name]=this.http.get<Row[]>(this.apiBase+'/'+name);
+    forkJoin(requests).subscribe({next:data=>{if(this.moduleKey()==='reportes')this.reportCatalogs.set(data);},error:err=>{if(this.moduleKey()==='reportes')this.errorMessage.set(this.readError(err,'No se pudieron cargar los filtros.'));}});
+  }
+  protected prepareReport():void {
+    const f=this.reportFilters(); const from=Number(f['desde']||0), to=Number(f['hasta']||0);
+    if(from && to && from>to){this.errorMessage.set('El año inicial no puede ser mayor al año final.');return;}
+    if(['grupoId','auxiliarId','oficinaId','responsableId'].some(k=>f[k])){this.errorMessage.set('El esquema de activos de la API de demostración todavía no guarda estas relaciones. Utilice Todos.');return;}
+    this.http.get<Row[]>(this.apiBase+'/activos-fijos').subscribe({next:rows=>{
+      if(this.moduleKey()!=='reportes')return;
+      const list=rows.filter(row=>{
+        const year=Number(String(row['fechaAdquisicion']??'').slice(0,4));
+        return (!f['unidadId']||String(row['unidadId']??'')===f['unidadId'])&&(!f['activoId']||this.getId(row)===f['activoId'])&&(!from||(year&&year>=from))&&(!to||(year&&year<=to));
+      });
+      this.reportResults.set(list);
+    },error:e=>this.errorMessage.set(this.readError(e,'No se pudo generar el reporte.'))});
+  }
+  protected exportPreparedReport():void {
+    const rows=this.reportResults(); if(!rows)return;
+    const columns=RESOURCES['activos-fijos'].columns;
+    const lines=[columns.map(c=>this.csvCell(c.label)).join(';'),...rows.map(row=>columns.map(c=>this.csvCell(this.formatValue(row[c.key],c.key))).join(';'))];
+    this.download(new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'}),'reporte-activos.csv');
+  }
+  private readDirectory():string {try{return localStorage.getItem('vsiaf-demo-directory')||'C:\\vsiaf\\';}catch{return 'C:\\vsiaf\\';}}
+  protected saveDirectory():void {
+    const path=this.directory().trim();if(!path){this.errorMessage.set('Ingrese el directorio.');return;}
+    try{localStorage.setItem('vsiaf-demo-directory',path);this.successMessage.set('Directorio de referencia guardado en este navegador. La conexión real de la API no cambia.');}catch{this.errorMessage.set('No se pudo guardar la preferencia.');}
+  }
+  protected chooseDirectory(event:Event):void {const files=(event.target as HTMLInputElement).files;const path=files?.[0]?.webkitRelativePath;if(path)this.directory.set(path.split('/')[0]);}
+
   protected get inlineAsset(): boolean { return this.moduleKey() === 'activos' && this.activeResource() === 'activos-fijos' && this.formOpen(); }
   protected assetValue(key: string): string {
     const raw = this.inlineAsset ? this.formValues()[key] : this.selectedRecord?.[key];
@@ -242,7 +293,7 @@ export class HomePage {
     return date.length === 3 ? date[part] : '';
   }
   protected get fillerRows(): number[] {
-    const minimum = this.moduleKey() === 'grupos' ? 7 : this.moduleKey() === 'oficinas' ? 11 : 0;
+    const minimum = this.moduleKey() === 'grupos' ? 7 : this.moduleKey() === 'oficinas' ? 11 : this.moduleKey() === 'unidad' ? 8 : 0;
     return Array.from({length: Math.max(0, minimum - this.displayRows.length)}, (_, i) => i);
   }
   protected get referenceCatalog(): boolean { return this.moduleKey() === 'grupos' || this.moduleKey() === 'oficinas'; }
@@ -381,7 +432,8 @@ export class HomePage {
       if (module) {
         if (module.key === 'grupos') { this.loadCatalog('grupos-contables'); this.selectResource('auxiliares'); }
         else if (module.key === 'oficinas') { this.loadCatalog('oficinas'); this.selectResource('responsables'); }
-        else this.selectResource(module.resources[0]);
+        else if (module.key === 'reportes') { this.selectResource(module.resources[0]); this.loadReportCatalogs(); }
+        else { this.adminSection.set(false); this.selectResource(module.resources[0]); }
       } else {
         this.closeForm();
         this.dismissMessage();

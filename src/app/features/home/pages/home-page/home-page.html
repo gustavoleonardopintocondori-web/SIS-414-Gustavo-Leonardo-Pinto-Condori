@@ -1,8 +1,8 @@
 @if (moduleKey()) {
-<section class="workspace" [class.reference-asset]="moduleKey() === 'activos' && activeResource() === 'activos-fijos'" [class.reference-group]="moduleKey() === 'grupos'" [class.reference-office]="moduleKey() === 'oficinas'">
+<section class="workspace" [class.reference-asset]="moduleKey() === 'activos' && activeResource() === 'activos-fijos'" [class.reference-group]="moduleKey() === 'grupos'" [class.reference-office]="moduleKey() === 'oficinas'" [class.reference-report]="moduleKey() === 'reportes'" [class.reference-admin]="moduleKey() === 'administradores'" [class.reference-unit]="moduleKey() === 'unidad'" [class.reference-location]="moduleKey() === 'localizacion'">
   <header class="classic-title"><span>{{ captions[moduleKey()] }}</span><button type="button" class="module-close" aria-label="Cerrar ventana" (click)="closeModule()">×</button></header>
   <div class="classic-body">
-    <div class="classic-unit">UNIDAD: {{ session()?.unidad?.codigo || '—' }} {{ session()?.unidad?.nombre || '' }} <small>Réplica académica</small></div>
+    @if (moduleKey() !== 'unidad' && moduleKey() !== 'localizacion' && moduleKey() !== 'administradores') {<div class="classic-unit">UNIDAD: {{ session()?.unidad?.codigo || '—' }} {{ session()?.unidad?.nombre || '' }} <small>Réplica académica</small></div>}
     @switch (moduleKey()) {
       @case ('activos') {
         @if (activeResource() === 'activos-fijos') {
@@ -69,25 +69,52 @@
         </div>
       }
       @case ('reportes') {
-        <h2>REPORTES</h2><div class="classic-actions"><button type="button" (click)="selectResource('reportes')">Reportes guardados</button><button type="button" (click)="selectResource('generar-reportes')">Reportes generados</button></div><ng-container *ngTemplateOutlet="generic"/>
-        <fieldset><legend>DESTINO</legend><div class="classic-actions"><button type="button" (click)="printTable()">Pantalla / Imprimir</button><button type="button" (click)="generateReport()">Excel (CSV)</button></div></fieldset>
+        <div class="reference-banner">REPORTES</div>
+        <div class="report-content">
+          <fieldset class="report-block">
+            <label><span>Entidad:</span><input readonly [value]="session()?.entidad?.codigo ?? ''"/><input readonly [value]="session()?.entidad?.nombre ?? ''"/><span></span></label>
+            <label><span>Unidad:</span><input readonly [value]="reportFilters()['unidadId'] ?? ''"/><select [ngModel]="reportFilters()['unidadId'] ?? ''" (ngModelChange)="reportFilter('unidadId',$event)"><option value="">Todas las unidades</option>@for(row of reportCatalogs()['unidades-admin'] ?? [];track getId(row)){<option [value]="row['UNIDAD']">{{row['DESCRIP']}}</option>}</select><button type="button" (click)="reportFilter('unidadId','')">Consolidado</button></label>
+          </fieldset>
+          <fieldset class="report-block">
+            @for(f of reportFields.slice(0,2);track f.key){<label><span>{{f.label}}:</span><input readonly [value]="reportFilters()[f.key] || '0'"/><select [ngModel]="reportFilters()[f.key] ?? ''" (ngModelChange)="reportFilter(f.key,$event)"><option value="">Todos</option>@for(row of reportCatalogs()[f.resource] ?? [];track getId(row)){<option [value]="getId(row)">{{row['descripcion'] || row['nombre'] || row['codigo']}}</option>}</select><button type="button" (click)="reportFilter(f.key,'')">Todos</button></label>}
+          </fieldset>
+          <fieldset class="report-block">
+            @for(f of reportFields.slice(2);track f.key){<label><span>{{f.label}}:</span><input readonly [value]="reportFilters()[f.key] || '0'"/><select [ngModel]="reportFilters()[f.key] ?? ''" (ngModelChange)="reportFilter(f.key,$event)"><option value="">Todos</option>@for(row of reportCatalogs()[f.resource] ?? [];track getId(row)){<option [value]="getId(row)">{{row['descripcion'] || row['nombre'] || row['codigo']}}</option>}</select><button type="button" (click)="reportFilter(f.key,'')">Todos</button></label>}
+          </fieldset>
+          <fieldset class="report-years"><label>De: Año: <input type="number" min="0" [ngModel]="reportFilters()['desde'] || '0'" (ngModelChange)="reportFilter('desde', $event == null ? '' : ''+$event)"/> Año Inicial de los Reportes a Generar</label><label>A: Año: <input type="number" min="0" [ngModel]="reportFilters()['hasta'] || '0'" (ngModelChange)="reportFilter('hasta', $event == null ? '' : ''+$event)"/> Año Final de los Reportes a Generar</label><button type="button" (click)="reportFilter('desde',''); reportFilter('hasta','')">Todos</button></fieldset>
+          <fieldset class="report-date"><span>Calculados A:</span><span>Día:</span><input readonly [value]="reportPart(2)"/><span>Mes:</span><input readonly [value]="reportPart(1)"/><span>{{reportMonth()}}</span><span>Año:</span><input readonly [value]="reportPart(0)"/><span>UFV:</span><input readonly placeholder="—" title="No se dispone del índice UFV en la API de demostración"/><button type="button" (click)="reportDate.set(todayString())">Hoy</button></fieldset>
+          <div class="classic-actions reference-buttons"><button type="button" (click)="prepareReport()">Reportes</button><button type="button" (click)="closeModule()">Salir</button></div>
+          @if(reportResults(); as results){<fieldset class="report-preview"><legend>Reporte de activos — demostración ({{results.length}} registros)</legend><div class="table-wrap"><table><thead><tr><th>Código</th><th>Descripción</th><th>Valor inicial</th></tr></thead><tbody>@for(row of results;track getId(row)){<tr><td>{{row['codigo']}}</td><td>{{row['descripcion']}}</td><td>{{row['valorAdquisicion']}}</td></tr>}</tbody></table></div><div class="classic-actions"><button type="button" (click)="exportPreparedReport()">Exportar CSV</button><button type="button" (click)="printTable()">Imprimir</button><button type="button" (click)="reportResults.set(null)">Cerrar reporte</button></div></fieldset>}
+        </div>
       }
       @case ('administradores') {
-        <h2>ADMINISTRACION DE RECURSOS</h2><div class="classic-actions"><button type="button" (click)="selectResource('usuarios')">Seguridad</button><button type="button" (click)="selectResource('org-user')">Usuarios por organización</button><button type="button" (click)="unavailable('Cerrar gestión')">Cerrar Gestión</button><button type="button" (click)="unavailable('Cambiar gestión')">Cambiar Gestión</button><button type="button" (click)="unavailable('Índices UFV')">Índices UFV</button><button type="button" (click)="unavailable('Importar/Exportar')">Importar/Exportar</button><button type="button" (click)="unavailable('Re-indexar')">Re-indexar</button><button type="button" (click)="unavailable('Migrador')">Migrador</button></div><ng-container *ngTemplateOutlet="generic"/>
+        <div class="reference-banner">ADMINISTRACION DE RECURSOS</div>
+        <div class="admin-content">
+          <div class="admin-left">
+            <fieldset><legend>CIERRE DE GESTION</legend><button type="button" (click)="unavailable('Cerrar gestión')">Cerrar Gestión</button><button type="button" (click)="unavailable('Cambiar gestión')">Cambiar Gestión</button></fieldset>
+            <fieldset class="admin-tools"><button type="button" (click)="unavailable('Importar/Exportar')">Importar/Exportar</button><button type="button" (click)="unavailable('Índices UFV')">Índices UFV</button><button type="button" (click)="adminSection.set(true); selectResource('usuarios')">Seguridad</button><button type="button" (click)="unavailable('Re-indexar')">Re-indexar</button><button type="button" (click)="unavailable('Migrador')">Migrador</button></fieldset>
+          </div>
+          <div class="admin-right"><input readonly [value]="reportPart(0)"/><div class="admin-blank"></div><div class="admin-art" aria-hidden="true"><svg viewBox="0 0 200 180"><ellipse cx="100" cy="112" rx="96" ry="58" fill="#85b7c6"/><path d="M57 49L155 36 169 108 73 124Z" fill="#173e59"/><path d="M65 55L148 44 158 100 80 114Z" fill="#9bc9d8"/><path d="M73 124L169 108 190 132 90 153 27 132Z" fill="#31576e"/><path d="M55 129L151 114 169 129 90 143Z" fill="#6f9aac"/><path d="M90 153L190 132 180 146 91 166 27 143 27 132Z" fill="#24445b"/></svg></div></div>
+        </div>
+        @if(adminSection()){<div class="admin-security"><div class="classic-actions"><button type="button" (click)="selectResource('usuarios')">Usuarios</button><button type="button" (click)="selectResource('org-user')">Organizaciones</button><button type="button" (click)="adminSection.set(false)">Cerrar seguridad</button></div><ng-container *ngTemplateOutlet="generic"/></div>}
+        <div class="classic-actions reference-buttons"><button type="button" (click)="closeModule()">Salir</button></div>
       }
       @case ('respaldos') {
         <h2>ADMINISTRACION DE BACKUPS</h2><fieldset><legend>RESPALDOS REALIZADOS</legend><ng-container *ngTemplateOutlet="records"/></fieldset><fieldset><legend>DESCRIPCION DE LOS ARCHIVOS DE RESPALDO</legend><div class="classic-fields">@for (column of currentResource.columns; track column.key) {<label><span>{{ column.label | uppercase }}</span><input readonly [value]="selectedRecord ? formatValue(selectedRecord[column.key], column.key) : ''"/></label>}</div></fieldset>
         <div class="classic-actions"><button type="button" (click)="createBackup()">Respaldar</button><button type="button" (click)="unavailable('Restaurar')">Restaurar</button><button type="button" (click)="exportBackup()" [disabled]="!selectedRecord">Copiar a ...</button><button type="button" (click)="unavailable('Copiar de')">Copiar de ...</button><button type="button" (click)="deleteSelected()" [disabled]="!selectedRecord">Borrar</button></div>
       }
       @case ('unidad') {
-        <h2>ADMINISTRACION UNIDAD ADMINISTRATIVA</h2><ng-container *ngTemplateOutlet="records"/>
-        <div class="classic-actions"><button type="button" (click)="newRecord()">Nuevo</button><button type="button" (click)="editSelected()" [disabled]="!selectedRecord">Editar</button><button type="button" (click)="deleteSelected()" [disabled]="!selectedRecord">Eliminar</button><button type="button" (click)="selectUnit()" [disabled]="!selectedRecord">Seleccionar</button></div>
+        <div class="reference-banner">ADMINISTRACION UNIDAD ADMINISTRATIVA</div>
+        <div class="unit-content"><ng-container *ngTemplateOutlet="records"/>
+          <div class="classic-actions reference-buttons"><button type="button" (click)="newRecord()">Nuevo</button><button type="button" (click)="editSelected()" [disabled]="!selectedRecord">Editar</button><button type="button" (click)="deleteSelected()" [disabled]="!selectedRecord">Eliminar</button><button type="button" (click)="selectUnit()" [disabled]="!selectedRecord">Seleccionar</button><button type="button" (click)="closeModule()">Salir</button></div>
+        </div>
       }
       @case ('localizacion') {
-        <h2>LOCALIZACION DE ARCHIVOS</h2><fieldset><legend>Directorio donde se encuentra la Base de Datos</legend><div class="classic-fields"><label><span>Servicio de demostración</span><input readonly [value]="apiBase"/></label></div><p>La versión web utiliza una API, no directorios DBF locales.</p><ng-container *ngTemplateOutlet="records"/></fieldset><div class="classic-actions"><button type="button" (click)="unavailable('Cambiar directorio')">...</button><button type="button" (click)="unavailable('Grabar directorio')">Grabar</button></div>
+        <div class="reference-banner">LOCALIZACION DE ARCHIVOS</div>
+        <div class="location-content"><fieldset><legend>Directorio donde se encuentra la Base de Datos</legend><label>Directorio: <input [ngModel]="directory()" (ngModelChange)="directory.set($event)"/><button type="button" (click)="directoryPicker.click()">...</button><input #directoryPicker type="file" webkitdirectory hidden (change)="chooseDirectory($event)"/></label></fieldset><div class="classic-actions reference-buttons"><button type="button" (click)="saveDirectory()">Grabar</button><button type="button" (click)="closeModule()">Salir</button></div><small>Directorio de referencia local; la API web permanece sin cambios.</small></div>
       }
     }
-    @if (!referenceCatalog && !(moduleKey() === 'activos' && activeResource() === 'activos-fijos')) {<div class="classic-actions end"><button type="button" (click)="closeModule()">Salir</button></div>}
+    @if (!referenceCatalog && !['reportes','administradores','unidad','localizacion'].includes(moduleKey()) && !(moduleKey() === 'activos' && activeResource() === 'activos-fijos')) {<div class="classic-actions end"><button type="button" (click)="closeModule()">Salir</button></div>}
   </div>
   <ng-template #records>
         <div class="table-wrap">
@@ -114,7 +141,7 @@
             </tr>
           }
           @for (blank of fillerRows; track blank) {<tr class="filler-row">@for (column of currentResource.columns; track column.key) {<td>&nbsp;</td>}</tr>}
-          @if (!loading() && displayRows.length === 0 && !referenceCatalog) {
+          @if (!loading() && displayRows.length === 0 && !referenceCatalog && moduleKey() !== 'unidad') {
             <tr>
               <td class="empty-state" [attr.colspan]="currentResource.columns.length + (moduleKey() === 'unidad' ? 0 : 1)">
                 No hay registros para mostrar. Utilice «Nuevo» para registrar información.

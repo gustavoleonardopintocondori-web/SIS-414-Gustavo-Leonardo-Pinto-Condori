@@ -2,6 +2,7 @@ import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '@core/auth/auth.service';
+import { LoginPage } from '../features/auth/pages/login-page/login-page';
 import { AboutDialog } from './about-dialog/about-dialog';
 
 interface MenuItem {
@@ -13,7 +14,7 @@ interface MenuItem {
 
 @Component({
   selector: 'app-layout',
-  imports: [RouterOutlet, AboutDialog],
+  imports: [RouterOutlet, AboutDialog, LoginPage],
   templateUrl: './layout.html',
   styleUrl: './layout.scss',
 })
@@ -24,6 +25,9 @@ export class Layout {
   protected readonly session = this.auth.session;
   protected readonly sidebarOpen = signal(false);
   protected readonly aboutOpen = signal(false);
+  protected readonly loginOpen = signal(false);
+  protected readonly backupQuestion = signal(false);
+  protected finishBackupQuestion(yes:boolean):void { this.backupQuestion.set(false); if(yes){this.active.set('Respaldos BD');void this.router.navigateByUrl('/home?module=respaldos');} }
   protected readonly active = signal<string | null>(null);
 
   private static readonly THEMES = [
@@ -68,9 +72,10 @@ export class Layout {
 
   protected select(item: MenuItem): void {
     if (item.action === 'logout') {
-      this.logout();
+      this.sidebarOpen.set(false); this.loginOpen.set(true);
       return;
     }
+    if(item.slug === 'respaldos'){this.sidebarOpen.set(false);this.backupQuestion.set(true);return;}
     this.active.set(item.label);
     this.sidebarOpen.set(false);
     this.router.navigateByUrl(`/home?module=${item.slug ?? 'activos'}`);

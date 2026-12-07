@@ -7,7 +7,7 @@
 
   <form class="login" [formGroup]="form" (ngSubmit)="submit()" autocomplete="off">
     <h2 class="login-title">Login</h2>
-    <p class="demo-note">Acceso de demostración: usuario demo · contraseña demo</p>
+    @if (!embedded) {<p class="demo-note">Réplica académica · acceso de prueba</p>}
 
     <label class="row">
       <span>Nombre del Usuario:</span>

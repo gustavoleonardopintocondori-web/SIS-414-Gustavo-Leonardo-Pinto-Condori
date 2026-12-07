@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, HostBinding, Input, Output, EventEmitter, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '@core/auth/auth.service';
@@ -11,6 +11,9 @@ import { AuthService } from '@core/auth/auth.service';
   styleUrl: './login-page.scss',
 })
 export class LoginPage {
+  @Input() embedded = false;
+  @Output() accepted = new EventEmitter<void>();
+  @HostBinding('class.embedded') get isEmbedded(): boolean {return this.embedded;}
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
@@ -39,7 +42,7 @@ export class LoginPage {
     this.error.set(null);
     this.loading.set(true);
     this.auth.login(credentials).subscribe({
-      next: () => this.router.navigateByUrl('/home'),
+      next: () => {this.loading.set(false); if(this.embedded){this.accepted.emit(); void this.router.navigateByUrl('/home');}else void this.router.navigateByUrl('/home');},
       error: (err: HttpErrorResponse) => {
         this.loading.set(false);
         const backendMessage =

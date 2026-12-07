@@ -116,3 +116,5 @@
   background: #03366b;
   color: #fff;
 }
+
+:host.embedded{min-height:0;display:block}.window{max-width:calc(100vw - 24px)}.login{max-width:95%}
