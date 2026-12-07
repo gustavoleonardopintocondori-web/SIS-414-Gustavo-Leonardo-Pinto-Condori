@@ -313,17 +313,27 @@ export class HomePage {
   protected readonly catalogRows = signal<Row[]>([]);
   protected readonly catalogId = signal('');
   protected get catalogRecord(): Row | undefined { return this.catalogRows().find(row => this.getId(row) === this.catalogId()); }
-  protected loadCatalog(key: 'grupos-contables' | 'oficinas'): void {
+  protected loadCatalog(key: 'grupos-contables' | 'oficinas', preferred = ''): void {
+    const previous = preferred || this.catalogId();
     this.catalogRows.set([]); this.catalogId.set('');
     this.http.get<Row[]>(this.apiBase + '/' + key).subscribe({next: rows => {
       if ((key === 'grupos-contables' && this.moduleKey() !== 'grupos') || (key === 'oficinas' && this.moduleKey() !== 'oficinas')) return;
       this.catalogRows.set(Array.isArray(rows) ? rows : []);
-      this.catalogId.set(this.catalogRows().length ? this.getId(this.catalogRows()[0]) : '');
+      this.catalogId.set(this.catalogRows().some(row=>this.getId(row)===previous) ? previous : (this.catalogRows().length ? this.getId(this.catalogRows()[0]) : ''));
+      this.selectedId.set(this.displayRows.length ? this.getId(this.displayRows[0]) : null);
     }, error: error => this.errorMessage.set(this.readError(error, 'No se pudo cargar el catálogo.'))});
   }
-  protected pickCatalog(id: string): void { this.catalogId.set(id);this.selectedId.set(null); }
+  protected pickCatalog(id: string): void { this.catalogId.set(id);this.selectedId.set(this.displayRows.length ? this.getId(this.displayRows[0]) : null); }
+  protected deleteCatalog(key:'grupos-contables'|'oficinas'):void {
+    const row=this.catalogRecord;if(!row||this.saving())return;
+    const id=this.getId(row);this.ask('¿Está seguro de eliminar '+(key==='oficinas'?'la oficina':'el grupo contable')+' seleccionado?',()=>{
+      this.saving.set(true);
+      this.http.delete(this.apiBase+'/'+key+'/'+encodeURIComponent(id)).pipe(finalize(()=>this.saving.set(false))).subscribe({next:()=>{this.loadCatalog(key);this.load();this.notify('El registro fue eliminado correctamente.');},error:e=>this.errorMessage.set(this.readError(e,'No se pudo eliminar el registro.'))});
+    });
+  }
   protected openCatalogEditor(key: string, editing: boolean): void {
     const row = this.catalogRecord;
+    if(this.saving() || (editing&&!row))return;
     this.selectResource(key);
     if (!editing) { this.newRecord(); return; }
     if (!row) return;
@@ -340,11 +350,13 @@ export class HomePage {
     return this.visibleRows();
   }
   protected newAuxiliary(): void {
+    if(!this.catalogId()){this.errorMessage.set('Primero cree o seleccione un grupo contable.');return;}
     this.selectResource('auxiliares');
     this.newRecord();
     this.setField('grupoId', this.catalogId() ? Number(this.catalogId()) : '');
   }
   protected newResponsible(): void {
+    if(!this.catalogId()){this.errorMessage.set('Primero cree o seleccione una oficina.');return;}
     this.selectResource('responsables');
     this.newRecord();
     this.setField('oficinaId', this.catalogId() ? Number(this.catalogId()) : '');
@@ -498,7 +510,7 @@ export class HomePage {
 
   protected searchRecords():void {this.load(true);}
   protected finishSearch(accepted:boolean):void {this.assetSearch.set(false);if(!accepted){this.searchText.set('');this.notify('Búsqueda cancelada.');}else this.notify('Registro seleccionado correctamente.');}
-  protected load(announce = false): void {
+  protected load(announce = false, preferred?:string): void {
     const def = this.currentResource;
     this.loading.set(true);
     this.errorMessage.set('');
@@ -508,8 +520,9 @@ export class HomePage {
       next: (data) => {
         if (this.activeResource() !== def.endpoint || !this.moduleKey()) return;
         this.rows.set(Array.isArray(data) ? data : []);
-        if (this.activeResource() === 'activos-fijos' && this.visibleRows().length) this.selectedId.set(this.getId(this.visibleRows()[0]));
-        else this.selectedId.set(null);
+        const selected=preferred??this.selectedId();
+        const found=this.displayRows.find(row=>this.getId(row)===selected)??this.displayRows[0];
+        this.selectedId.set(found?this.getId(found):null);
         if(announce){const count=this.displayRows.length; if(count)this.notify('Búsqueda finalizada. Registros encontrados: '+count+'.');else this.errorMessage.set('No se encontraron registros con el criterio indicado.');}
       },
       error: (error) => {
@@ -530,12 +543,12 @@ export class HomePage {
   }
 
   protected newRecord(): void {
-    if (this.currentResource.readOnly) return;
+    if (this.currentResource.readOnly || this.saving()) return;
     const initial: Row = {};
     for (const field of this.currentResource.fields) initial[field.key] = field.type === 'checkbox' ? false : '';
     if(this.activeResource()==='activos-fijos'){initial['unidadId']=this.session()?.unidad?.codigo ?? '';initial['fechaAdquisicion']=this.todayString();}
     if(['oficinas','responsables'].includes(this.activeResource()))initial['estado']='ACTIVO';
-    if (this.activeResource() === 'unidades-admin') { initial['ENTIDAD'] = this.session()?.entidad?.codigo ?? ''; initial['ESTADOUNI'] = 1; }
+    if (this.activeResource() === 'unidades-admin') { initial['ENTIDAD'] = this.session()?.entidad?.codigo ?? 'DEMO'; initial['ESTADOUNI'] = 1; }
     this.formValues.set(initial);
     this.editingId.set(null);
     this.formOpen.set(true);
@@ -571,6 +584,7 @@ export class HomePage {
     if (def.readOnly) return;
     const payload: Row = { ...this.formValues() };
     for(const field of def.fields)if(field.type==='number'&&payload[field.key]==='')payload[field.key]=null;
+    for(const field of def.fields){if(field.type==='number'&&payload[field.key]!=null&&(!Number.isFinite(Number(payload[field.key])))){this.errorMessage.set('Valor numérico inválido: '+field.label);return;}if(typeof payload[field.key]==='string'&&field.type!=='password')payload[field.key]=payload[field.key].trim();}
     if (this.activeResource() === 'usuarios' && !payload['psw']) delete payload['psw'];
     const missing = def.fields.find(field => field.required && (payload[field.key] === null || payload[field.key] === undefined || String(payload[field.key]).trim() === ''));
     if (missing) {
@@ -591,12 +605,13 @@ export class HomePage {
       ? this.http.post<Row>(url, payload)
       : this.http.put<Row>(url, payload);
     request.pipe(finalize(() => this.saving.set(false))).subscribe({
-      next: () => {
+      next: (saved) => {
         this.closeForm();
-        this.successMessage.set(id === null ? 'Los datos fueron ingresados correctamente' : 'Los datos fueron modificados correctamente.');
-        if (key === 'grupos-contables') { this.loadCatalog('grupos-contables'); this.selectResource('auxiliares'); this.successMessage.set('Los datos fueron guardados correctamente.'); }
-        else if (key === 'oficinas') { this.loadCatalog('oficinas'); this.selectResource('responsables'); this.successMessage.set('Los datos fueron guardados correctamente.'); }
-        else this.load();
+        const message=id===null?'Los datos fueron ingresados correctamente.':'Los datos fueron modificados correctamente.';
+        if (key === 'grupos-contables') { this.selectResource('auxiliares');this.loadCatalog('grupos-contables',this.getId(saved)); }
+        else if (key === 'oficinas') { this.selectResource('responsables');this.loadCatalog('oficinas',this.getId(saved)); }
+        else this.load(false,this.getId(saved));
+        this.notify(message);
       },
       error: (error) => this.errorMessage.set(this.readError(error, 'No se pudo guardar el registro.')),
     });
@@ -604,7 +619,7 @@ export class HomePage {
 
   protected deleteSelected(): void {
     const row = this.selectedRecord;
-    if (!row || this.currentResource.readOnly) return;
+    if (!row || this.currentResource.readOnly || this.saving()) return;
     const id = this.getId(row);
     const endpoint = this.currentResource.endpoint;
     this.ask(endpoint==='respaldos' ? '¿Está seguro de borrar el respaldo seleccionado?' : '¿Está seguro de eliminar el registro seleccionado?',()=>this.deleteRecord(endpoint,id));
@@ -612,7 +627,9 @@ export class HomePage {
 
   private deleteRecord(endpoint: string, id: string): void {
     this.dismissMessage();
-    this.http.delete(`${this.apiBase}/${endpoint}/${encodeURIComponent(id)}`).subscribe({
+    if(this.saving())return;
+    this.saving.set(true);
+    this.http.delete(`${this.apiBase}/${endpoint}/${encodeURIComponent(id)}`).pipe(finalize(()=>this.saving.set(false))).subscribe({
       next: () => {
         this.notify(endpoint==='respaldos' ? 'El respaldo fue borrado correctamente.' : 'El registro fue eliminado correctamente.');
         this.load();
@@ -746,6 +763,8 @@ export class HomePage {
   private readError(error: any, fallback: string): string {
     if(error?.status===0)return 'No se pudo establecer conexión con el servidor. Verifique su conexión e intente nuevamente.';
     if(error?.status===401||error?.status===403)return 'Acceso no autorizado o sesión vencida. Inicie sesión nuevamente.';
+    const fields=error?.error?.campos;
+    if(fields && typeof fields==='object')return fallback+' '+Object.entries(fields).map(([key,value])=>key+': '+value).join('; ');
     const detail=error?.error?.mensaje || error?.error?.message || error?.error?.error;
     return detail && typeof detail==='string' ? fallback+' '+detail : fallback+(error?.status ? ' (HTTP '+error.status+').' : '');
   }
