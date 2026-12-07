@@ -17,7 +17,7 @@ public class OficinaController {
  private final Store store;
  public OficinaController(Store store){this.store=store;}
  @Schema(description="Campos provisionales de demostración; no son el esquema DBF oficial")
- public record Datos(@NotBlank String codigo, @NotBlank String nombre, String unidadId){}
+ public record Datos(@NotBlank String codigo, @NotBlank String nombre, String unidadId, String observacion, String estado){}
  @GetMapping @Operation(summary="Oficina - Listar")
  public List<Map<String,Object>> listar(){return store.list(R);}
  @GetMapping("/{id}") @Operation(summary="Oficina - Obtener por id")

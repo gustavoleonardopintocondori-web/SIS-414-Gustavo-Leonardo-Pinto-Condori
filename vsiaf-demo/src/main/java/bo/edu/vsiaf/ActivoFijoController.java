@@ -17,7 +17,7 @@ public class ActivoFijoController {
  private final Store store;
  public ActivoFijoController(Store store){this.store=store;}
  @Schema(description="Campos provisionales de demostración; no son el esquema DBF oficial")
- public record Datos(@NotBlank String codigo, @NotBlank String descripcion, @PositiveOrZero java.math.BigDecimal valorAdquisicion, String fechaAdquisicion, Long estadoId, String unidadId){}
+ public record Datos(@NotBlank String codigo, @NotBlank String descripcion, @PositiveOrZero java.math.BigDecimal valorAdquisicion, String fechaAdquisicion, Long estadoId, String unidadId, String codigoAdt, Long grupoId, Long auxiliarId, Long oficinaId, Long responsableId, String cargo, String observaciones, String rube, Long organismoId, String convenio, @PositiveOrZero java.math.BigDecimal depAcuInicial, Boolean aprobado){}
  @GetMapping @Operation(summary="ActivoFijo - Listar")
  public List<Map<String,Object>> listar(){return store.list(R);}
  @GetMapping("/{id}") @Operation(summary="ActivoFijo - Obtener por id")

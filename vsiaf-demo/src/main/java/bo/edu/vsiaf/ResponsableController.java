@@ -17,7 +17,7 @@ public class ResponsableController {
  private final Store store;
  public ResponsableController(Store store){this.store=store;}
  @Schema(description="Campos provisionales de demostración; no son el esquema DBF oficial")
- public record Datos(@NotBlank String codigo, @NotBlank String nombre){}
+ public record Datos(@NotBlank String codigo, @NotBlank String nombre, String cargo, String ci, String expedido, String estado, Long oficinaId){}
  @GetMapping @Operation(summary="Responsable - Listar")
  public List<Map<String,Object>> listar(){return store.list(R);}
  @GetMapping("/{id}") @Operation(summary="Responsable - Obtener por id")

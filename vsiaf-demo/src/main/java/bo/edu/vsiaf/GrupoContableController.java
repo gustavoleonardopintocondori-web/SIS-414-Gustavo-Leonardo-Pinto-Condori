@@ -17,7 +17,7 @@ public class GrupoContableController {
  private final Store store;
  public GrupoContableController(Store store){this.store=store;}
  @Schema(description="Campos provisionales de demostración; no son el esquema DBF oficial")
- public record Datos(@NotBlank String codigo, @NotBlank String descripcion, @Positive Integer vidaUtil){}
+ public record Datos(@NotBlank String codigo, @NotBlank String descripcion, @Positive Integer vidaUtil, String observ, Boolean depreciar, Boolean actualizar){}
  @GetMapping @Operation(summary="GrupoContable - Listar")
  public List<Map<String,Object>> listar(){return store.list(R);}
  @GetMapping("/{id}") @Operation(summary="GrupoContable - Obtener por id")
