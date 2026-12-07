@@ -20,8 +20,7 @@ export class LoginPage {
 
   protected readonly error = signal<string | null>(null);
   protected readonly loading = signal(false);
-  protected readonly success = signal(false);
-  protected completeLogin():void {this.success.set(false);if(this.embedded)this.accepted.emit();void this.router.navigateByUrl('/home');}
+  private completeLogin():void {if(this.embedded)this.accepted.emit();void this.router.navigateByUrl('/home');}
 
   protected readonly form = this.fb.nonNullable.group({
     username: ['', Validators.required],
@@ -29,7 +28,7 @@ export class LoginPage {
   });
 
   protected submit(): void {
-    if (this.loading() || this.success()) return;
+    if (this.loading()) return;
     if (this.form.invalid || !this.form.getRawValue().username.trim()) {
       this.form.markAllAsTouched();
       this.error.set('Debe ingresar el nombre del usuario y la contraseña.');
@@ -46,7 +45,7 @@ export class LoginPage {
     this.error.set(null);
     this.loading.set(true);
     this.auth.login(credentials).subscribe({
-      next: () => {this.loading.set(false);this.success.set(true);},
+      next: () => {this.loading.set(false);this.completeLogin();},
       error: (err: HttpErrorResponse) => {
         this.loading.set(false);
         const backendMessage =
