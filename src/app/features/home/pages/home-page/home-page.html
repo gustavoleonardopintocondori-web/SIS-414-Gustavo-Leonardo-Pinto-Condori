@@ -1,8 +1,8 @@
 @if (moduleKey()) {
-<section class="workspace" [class.reference-asset]="moduleKey() === 'activos' && activeResource() === 'activos-fijos'" [class.reference-group]="moduleKey() === 'grupos'" [class.reference-office]="moduleKey() === 'oficinas'" [class.reference-report]="moduleKey() === 'reportes'" [class.reference-admin]="moduleKey() === 'administradores'" [class.reference-unit]="moduleKey() === 'unidad'" [class.reference-location]="moduleKey() === 'localizacion'">
+<section class="workspace" [class.reference-asset]="moduleKey() === 'activos' && activeResource() === 'activos-fijos'" [class.reference-group]="moduleKey() === 'grupos'" [class.reference-office]="moduleKey() === 'oficinas'" [class.reference-report]="moduleKey() === 'reportes'" [class.reference-admin]="moduleKey() === 'administradores'" [class.reference-unit]="moduleKey() === 'unidad'" [class.reference-location]="moduleKey() === 'localizacion'" [class.reference-backup]="moduleKey() === 'respaldos'">
   <header class="classic-title"><span>{{ captions[moduleKey()] }}</span><button type="button" class="module-close" aria-label="Cerrar ventana" (click)="closeModule()">×</button></header>
   <div class="classic-body">
-    @if (moduleKey() !== 'unidad' && moduleKey() !== 'localizacion' && moduleKey() !== 'administradores') {<div class="classic-unit">UNIDAD: {{ session()?.unidad?.codigo || '—' }} {{ session()?.unidad?.nombre || '' }} <small>Réplica académica</small></div>}
+    @if (moduleKey() !== 'unidad' && moduleKey() !== 'localizacion' && moduleKey() !== 'administradores' && moduleKey() !== 'respaldos') {<div class="classic-unit">UNIDAD: {{ session()?.unidad?.codigo || '—' }} {{ session()?.unidad?.nombre || '' }} <small>Réplica académica</small></div>}
     @switch (moduleKey()) {
       @case ('activos') {
         @if (activeResource() === 'activos-fijos') {
@@ -100,8 +100,31 @@
         <div class="classic-actions reference-buttons"><button type="button" (click)="closeModule()">Salir</button></div>
       }
       @case ('respaldos') {
-        <h2>ADMINISTRACION DE BACKUPS</h2><fieldset><legend>RESPALDOS REALIZADOS</legend><ng-container *ngTemplateOutlet="records"/></fieldset><fieldset><legend>DESCRIPCION DE LOS ARCHIVOS DE RESPALDO</legend><div class="classic-fields">@for (column of currentResource.columns; track column.key) {<label><span>{{ column.label | uppercase }}</span><input readonly [value]="selectedRecord ? formatValue(selectedRecord[column.key], column.key) : ''"/></label>}</div></fieldset>
-        <div class="classic-actions"><button type="button" (click)="createBackup()">Respaldar</button><button type="button" (click)="unavailable('Restaurar')">Restaurar</button><button type="button" (click)="exportBackup()" [disabled]="!selectedRecord">Copiar a ...</button><button type="button" (click)="unavailable('Copiar de')">Copiar de ...</button><button type="button" (click)="deleteSelected()" [disabled]="!selectedRecord">Borrar</button></div>
+        <div class="reference-banner">ADMINISTRACION DE BACKUPS</div>
+        <div class="backup-content">
+          <div class="backup-columns">
+            <div class="backup-list-area"><h3>RESPALDOS REALIZADOS:</h3><div class="backup-list" role="listbox" aria-label="Respaldos realizados">
+              @if (loading()) {<span>Consultando...</span>} @else if (!rows().length) {<span>[VACIO...]</span>}
+              @for(row of rows(); track getId(row)) {<button type="button" role="option" [attr.aria-selected]="isSelected(row)" [class.selected]="isSelected(row)" (click)="selectRow(row)">{{row['nombre'] || ('Respaldo ' + getId(row))}}</button>}
+            </div></div>
+            <div class="backup-detail-area"><h3>DESCRIPCION DE LOS ARCHIVOS DE RESPALDO</h3><fieldset class="backup-detail">
+              <div class="backup-metadata">
+                <div><strong>ARCHIVO</strong><span>{{selectedRecord ? ('respaldo-' + getId(selectedRecord) + '.json') : '—'}}</span></div>
+                <div><strong>DIA</strong><span>{{backupDate('date')}}</span></div>
+                <div><strong>HORA</strong><span>{{backupDate('time')}}</span></div>
+                <div><strong>USUARIO</strong><span>{{selectedRecord?.['usuario'] ?? ''}}</span></div>
+              </div>
+              <label>DESCRIPCION<textarea readonly [value]="selectedRecord?.['nombre'] ?? ''"></textarea></label>
+            </fieldset></div>
+          </div>
+          <div class="classic-actions reference-buttons backup-actions">
+            <button type="button" (click)="requestBackup()">Respaldar</button><button type="button" (click)="unavailable('Restaurar')">Restaurar</button><button type="button" (click)="exportBackup()" [disabled]="!selectedRecord">Copiar a ...</button><button type="button" (click)="unavailable('Copiar de')">Copiar de ...</button><button type="button" (click)="deleteSelected()" [disabled]="!selectedRecord">Borrar</button><button type="button" (click)="closeModule()">Salir</button>
+          </div>
+          <small class="backup-note">Réplica académica · copias JSON de datos de prueba.</small>
+        </div>
+        @if(backupCreating()){
+          <div class="form-backdrop"><section class="form-window backup-create" role="dialog" aria-modal="true"><header><h2>RESPALDAR</h2><button type="button" class="close" (click)="backupCreating.set(false)" [disabled]="saving()">×</button></header><div class="backup-create-body"><label>Descripción<textarea [ngModel]="backupDescription()" (ngModelChange)="backupDescription.set($event)" [disabled]="saving()"></textarea></label></div><footer><button type="button" (click)="createBackup()" [disabled]="saving()">{{saving() ? 'Guardando...' : 'Aceptar'}}</button><button type="button" (click)="backupCreating.set(false)" [disabled]="saving()">Cancelar</button></footer></section></div>
+        }
       }
       @case ('unidad') {
         <div class="reference-banner">ADMINISTRACION UNIDAD ADMINISTRATIVA</div>
@@ -114,7 +137,7 @@
         <div class="location-content"><fieldset><legend>Directorio donde se encuentra la Base de Datos</legend><label>Directorio: <input [ngModel]="directory()" (ngModelChange)="directory.set($event)"/><button type="button" (click)="directoryPicker.click()">...</button><input #directoryPicker type="file" webkitdirectory hidden (change)="chooseDirectory($event)"/></label></fieldset><div class="classic-actions reference-buttons"><button type="button" (click)="saveDirectory()">Grabar</button><button type="button" (click)="closeModule()">Salir</button></div><small>Directorio de referencia local; la API web permanece sin cambios.</small></div>
       }
     }
-    @if (!referenceCatalog && !['reportes','administradores','unidad','localizacion'].includes(moduleKey()) && !(moduleKey() === 'activos' && activeResource() === 'activos-fijos')) {<div class="classic-actions end"><button type="button" (click)="closeModule()">Salir</button></div>}
+    @if (!referenceCatalog && !['reportes','administradores','unidad','localizacion','respaldos'].includes(moduleKey()) && !(moduleKey() === 'activos' && activeResource() === 'activos-fijos')) {<div class="classic-actions end"><button type="button" (click)="closeModule()">Salir</button></div>}
   </div>
   <ng-template #records>
         <div class="table-wrap">

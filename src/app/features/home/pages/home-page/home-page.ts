@@ -469,6 +469,7 @@ export class HomePage {
   protected selectResource(key: string): void {
     if (!RESOURCES[key]) return;
     this.assetSearch.set(false);
+    this.backupCreating.set(false);
     this.rows.set([]);
     this.activeResource.set(key);
     this.selectedId.set(null);
@@ -605,10 +606,26 @@ export class HomePage {
     this.selectRow(list[index]);
   }
 
+  protected readonly backupDescription = signal('');
+  protected readonly backupCreating = signal(false);
+  protected backupDate(part: 'date' | 'time'): string {
+    const value = this.selectedRecord?.['fecha'];
+    if (!value) return part === 'date' ? '/ /' : '';
+    const date = new Date(String(value));
+    if (Number.isNaN(date.getTime())) return '';
+    return part === 'date' ? date.toLocaleDateString('es-BO') : date.toLocaleTimeString('es-BO', {hour:'2-digit',minute:'2-digit'});
+  }
+  protected requestBackup(): void {
+    this.backupDescription.set('');
+    this.backupCreating.set(true);
+  }
   protected createBackup(): void {
-    const name = `Respaldo ${new Date().toLocaleString()}`;
-    this.http.post(`${this.apiBase}/respaldos/respaldar`, { nombre: name }).subscribe({
+    if (this.saving()) return;
+    const name = this.backupDescription().trim() || `Respaldo ${new Date().toLocaleString()}`;
+    this.saving.set(true);
+    this.http.post<Row>(`${this.apiBase}/respaldos/respaldar`, { nombre: name }).pipe(finalize(() => this.saving.set(false))).subscribe({
       next: () => {
+        this.backupCreating.set(false);
         this.selectResource('respaldos');
         this.successMessage.set('Respaldo de demostración creado.');
       },

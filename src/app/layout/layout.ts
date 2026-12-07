@@ -75,7 +75,7 @@ export class Layout {
       this.sidebarOpen.set(false); this.loginOpen.set(true);
       return;
     }
-    if(item.slug === 'respaldos'){this.sidebarOpen.set(false);this.backupQuestion.set(true);return;}
+    if(item.slug === 'respaldos'){this.sidebarOpen.set(false);void this.router.navigateByUrl('/home');this.backupQuestion.set(true);return;}
     this.active.set(item.label);
     this.sidebarOpen.set(false);
     this.router.navigateByUrl(`/home?module=${item.slug ?? 'activos'}`);

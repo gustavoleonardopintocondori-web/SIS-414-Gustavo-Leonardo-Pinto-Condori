@@ -78,5 +78,5 @@
   <div class="desktop-modal"><div class="embedded-login"><button type="button" class="embedded-close" aria-label="Cerrar" (click)="loginOpen.set(false)">×</button><app-login-page [embedded]="true" (accepted)="loginOpen.set(false)"/></div></div>
 }
 @if(backupQuestion()){
-  <div class="desktop-modal"><section class="backup-question" role="alertdialog" aria-modal="true" aria-label="Confirmación de respaldos"><header>Microsoft Visual FoxPro <button type="button" aria-label="Cerrar" (click)="finishBackupQuestion(false)">×</button></header><div><b>?</b><span>Es usted el unico usuario del sistema</span></div><footer><button type="button" (click)="finishBackupQuestion(true)">Sí</button><button type="button" (click)="finishBackupQuestion(false)">No</button></footer></section></div>
+  <div class="desktop-modal"><section class="backup-question" role="alertdialog" aria-modal="true" aria-label="Confirmación de respaldos"><header>Microsoft Visual FoxPro <button type="button" aria-label="Cerrar" (click)="finishBackupQuestion(false)">×</button></header><div><b>?</b><span>Es usted el unico usuario del sistema</span></div><footer><button type="button" (click)="finishBackupQuestion(true)" autofocus>Sí</button><button type="button" (click)="finishBackupQuestion(false)">No</button></footer></section></div>
 }
