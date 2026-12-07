@@ -5,6 +5,16 @@
     <img src="assets/images/banner2vsiaf.jpg" alt="vSIAF - Sistema de Activos Fijos" />
   </div>
 
+  @if (directAccess) {
+  <div class="login" role="status">
+    <h2 class="login-title">vSIAF</h2>
+    @if (error(); as message) {
+      <p class="error" role="alert">{{ message }}. Recargue la página para reintentar.</p>
+    } @else {
+      <p class="demo-note">Abriendo sistema de demostración…</p>
+    }
+  </div>
+  } @else {
   <form class="login" [formGroup]="form" (ngSubmit)="submit()" autocomplete="off">
     <h2 class="login-title">Login</h2>
     <p class="demo-note">Acceso de demostración: usuario demo · contraseña demo</p>
@@ -26,11 +36,11 @@
     <div class="actions">
       <strong>NOTA: Es sensible al contexto</strong>
       <div class="action-buttons">
-        <button type="button" (click)="submitDemo()" [disabled]="loading()">Entrar demo</button>
         <button type="submit" [disabled]="loading()">Aceptar</button>
       </div>
     </div>
   </form>
+  }
 
   <footer class="footer">
     <strong>vSIAF versión 3.2</strong>
