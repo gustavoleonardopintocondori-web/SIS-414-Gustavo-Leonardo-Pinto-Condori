@@ -49,6 +49,10 @@ export class AuthService {
     );
   }
 
+  selectUnit(codigo: string, nombre: string, entidad: string): void {
+    this._session.update(session => session ? { ...session, unidad: { codigo, nombre }, entidad: { codigo: entidad, nombre: entidad } } : null);
+  }
+
   logout(): void {
     this._token.set(null);
     this._session.set(null);

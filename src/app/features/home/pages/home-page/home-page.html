@@ -1,78 +1,75 @@
 @if (moduleKey()) {
 <section class="workspace">
-  <header class="screen-heading">
-    <div>
-      <div class="eyebrow">SISTEMA DE INFORMACIÓN DE ACTIVOS FIJOS</div>
-      <h1>{{ currentModule.title }}</h1>
-      <p>{{ currentModule.subtitle }}</p>
-    </div>
-    <div class="module-heading-actions"><div class="system-version">DEMO · H2 temporal · No usar datos institucionales</div><button type="button" class="module-close" aria-label="Cerrar ventana del módulo" title="Cerrar ventana" (click)="closeModule()">×</button></div>
-  </header>
-
-  <nav class="resource-tabs" aria-label="Submódulos">
-    @for (key of currentModule.resources; track key) {
-      <button type="button" [class.active]="activeResource() === key" (click)="selectResource(key)">
-        {{ resources[key].title }}
-      </button>
-    }
-  </nav>
-
-  <section class="data-panel">
-    <div class="panel-heading">
-      <div>
-        <h2>{{ currentResource.title }}</h2>
-        <span>{{ visibleRows().length }} registros visibles · {{ rows().length }} en total</span>
-      </div>
-      <div class="panel-status" [class.loading]="loading()">
-        {{ loading() ? 'Consultando…' : 'Consulta de datos' }}
-      </div>
-    </div>
-
-    <div class="toolbar">
-      <div class="search-control">
-        <input
-          type="search"
-          name="search"
-          placeholder="Buscar en la tabla…"
-          [ngModel]="searchText()"
-          (ngModelChange)="searchText.set($event)"
-          (keyup.enter)="load()"
-        />
-        <button type="button" (click)="load()">Buscar</button>
-      </div>
-
-      <div class="toolbar-actions">
-        <button type="button" (click)="newRecord()" [disabled]="currentResource.readOnly">Nuevo</button>
-        <button type="button" (click)="editSelected()" [disabled]="!selectedId() || currentResource.readOnly">Modificar</button>
-        <button type="button" class="danger" (click)="deleteSelected()" [disabled]="!selectedId() || currentResource.readOnly">Eliminar</button>
-        <button type="button" (click)="load()">Actualizar</button>
-        <button type="button" (click)="exportCsv()">Exportar CSV</button>
-        <button type="button" (click)="printTable()">Imprimir</button>
-        @if (activeResource() === 'respaldos') {
-          <button type="button" class="primary" (click)="createBackup()">Crear respaldo</button>
-          <button type="button" (click)="exportBackup()" [disabled]="!selectedId()">Descargar respaldo</button>
+  <header class="classic-title"><span>{{ captions[moduleKey()] }}</span><button type="button" class="module-close" aria-label="Cerrar ventana" (click)="closeModule()">×</button></header>
+  <div class="classic-body">
+    <div class="classic-unit">UNIDAD: {{ session()?.unidad?.codigo || '—' }} {{ session()?.unidad?.nombre || '' }} <small>Réplica académica · datos de prueba</small></div>
+    @switch (moduleKey()) {
+      @case ('activos') {
+        @if (activeResource() === 'activos-fijos') {
+          <h2>ACTIVOS FIJOS</h2>
+          <div class="asset-layout">
+            <div class="classic-fields">
+              @for (field of currentResource.fields; track field.key) {
+                <label><span>{{ field.label | uppercase }}</span><input readonly [value]="selectedRecord ? formatValue(selectedRecord[field.key], field.key) : ''"/></label>
+              }
+              <label><span>GRUPO / AUXILIAR</span><input readonly placeholder="No disponible en esta ficha"/></label>
+              <label><span>OFICINA / RESPONSABLE</span><input readonly placeholder="No disponible en esta ficha"/></label>
+              <label><span>VALOR NETO / DEPRECIACION</span><input readonly placeholder="Cálculo no implementado"/></label>
+              <div class="classic-actions">
+                <button type="button" (click)="moveSelection('first')">|◀</button><button type="button" (click)="moveSelection('previous')">◀</button><button type="button" (click)="moveSelection('next')">▶</button><button type="button" (click)="moveSelection('last')">▶|</button>
+                <button type="button" (click)="unavailable('Aprobar')">Aprobar</button>
+              </div>
+            </div>
+            <div class="classic-actions vertical">
+              <button type="button" (click)="newRecord()">Nuevo</button>
+              <button type="button" (click)="editSelected()" [disabled]="!selectedRecord">Modificar</button>
+              <button type="button" (click)="duplicateAsset()" [disabled]="!selectedRecord">Duplicar</button>
+              <button type="button" (click)="transferAsset()" [disabled]="!selectedRecord">Transferir</button>
+              <button type="button" (click)="assetSearch.set(!assetSearch())">Buscar</button>
+              <button type="button" (click)="deleteSelected()" [disabled]="!selectedRecord">Eliminar</button>
+              <button type="button" (click)="closeModule()">Salir</button>
+            </div>
+          </div>
+          @if (assetSearch()) {
+            <fieldset><legend>SELECCION DE CRITERIO DE BUSQUEDA</legend><div class="classic-actions"><input placeholder="Código o descripción" [ngModel]="searchText()" (ngModelChange)="searchText.set($event)"/><button type="button" (click)="searchText.set('')">Limpiar</button><button type="button" (click)="load()">Buscar</button></div><h3>REGISTROS ENCONTRADOS</h3><ng-container *ngTemplateOutlet="records"/></fieldset>
+          }
+        } @else {
+          <h2>{{ currentResource.title | uppercase }}</h2><ng-container *ngTemplateOutlet="generic"/>
         }
-        @if (moduleKey() === 'reportes') {
-          <button type="button" class="primary" (click)="generateReport()">Generar informe</button>
-        }
-      </div>
-    </div>
-
-    @if (activeResource() === 'activos-fijos') {
-      <div class="record-navigation">
-        <span>Registro seleccionado</span>
-        <button type="button" (click)="moveSelection('first')" [disabled]="!visibleRows().length">|◀ Primero</button>
-        <button type="button" (click)="moveSelection('previous')" [disabled]="!visibleRows().length">◀ Anterior</button>
-        <button type="button" (click)="moveSelection('next')" [disabled]="!visibleRows().length">Siguiente ▶</button>
-        <button type="button" (click)="moveSelection('last')" [disabled]="!visibleRows().length">Último ▶|</button>
-      </div>
+        <div class="classic-actions subnav">@for (key of currentModule.resources; track key) {<button type="button" (click)="selectResource(key)" [class.active]="key === activeResource()">{{ resources[key].title }}</button>}</div>
+      }
+      @case ('grupos') {
+        <h2>GRUPO CONTABLE</h2><div class="classic-actions subnav"><button type="button" (click)="selectResource('grupos-contables')">Grupos contables</button><button type="button" (click)="selectResource('auxiliares')">Auxiliares</button></div>
+        <ng-container *ngTemplateOutlet="generic"/>
+        <div class="classic-actions"><button type="button" (click)="selectResource('cuentas-partidas')">Cuentas y partidas</button><button type="button" (click)="selectResource('objetos-gasto')">Objetos de gasto</button></div>
+      }
+      @case ('oficinas') {
+        <h2>OFICINAS Y RESPONSABLES</h2><div class="classic-actions subnav"><button type="button" (click)="selectResource('oficinas')">Oficina</button><button type="button" (click)="selectResource('responsables')">Responsables</button><button type="button" (click)="selectResource('departamentos')">Departamentos</button></div><ng-container *ngTemplateOutlet="generic"/>
+        <div class="classic-actions"><button type="button" (click)="unavailable('Activar')">Activar</button><button type="button" (click)="unavailable('Inactivar')">Inactivar</button></div>
+      }
+      @case ('reportes') {
+        <h2>REPORTES</h2><div class="classic-actions"><button type="button" (click)="selectResource('reportes')">Reportes guardados</button><button type="button" (click)="selectResource('generar-reportes')">Reportes generados</button></div><ng-container *ngTemplateOutlet="generic"/>
+        <fieldset><legend>DESTINO</legend><div class="classic-actions"><button type="button" (click)="printTable()">Pantalla / Imprimir</button><button type="button" (click)="generateReport()">Excel (CSV)</button></div></fieldset>
+      }
+      @case ('administradores') {
+        <h2>ADMINISTRACION DE RECURSOS</h2><div class="classic-actions"><button type="button" (click)="selectResource('usuarios')">Seguridad</button><button type="button" (click)="selectResource('org-user')">Usuarios por organización</button><button type="button" (click)="unavailable('Cerrar gestión')">Cerrar Gestión</button><button type="button" (click)="unavailable('Cambiar gestión')">Cambiar Gestión</button><button type="button" (click)="unavailable('Índices UFV')">Índices UFV</button><button type="button" (click)="unavailable('Importar/Exportar')">Importar/Exportar</button><button type="button" (click)="unavailable('Re-indexar')">Re-indexar</button><button type="button" (click)="unavailable('Migrador')">Migrador</button></div><ng-container *ngTemplateOutlet="generic"/>
+      }
+      @case ('respaldos') {
+        <h2>ADMINISTRACION DE BACKUPS</h2><fieldset><legend>RESPALDOS REALIZADOS</legend><ng-container *ngTemplateOutlet="records"/></fieldset><fieldset><legend>DESCRIPCION DE LOS ARCHIVOS DE RESPALDO</legend><div class="classic-fields">@for (column of currentResource.columns; track column.key) {<label><span>{{ column.label | uppercase }}</span><input readonly [value]="selectedRecord ? formatValue(selectedRecord[column.key], column.key) : ''"/></label>}</div></fieldset>
+        <div class="classic-actions"><button type="button" (click)="createBackup()">Respaldar</button><button type="button" (click)="unavailable('Restaurar')">Restaurar</button><button type="button" (click)="exportBackup()" [disabled]="!selectedRecord">Copiar a ...</button><button type="button" (click)="unavailable('Copiar de')">Copiar de ...</button><button type="button" (click)="deleteSelected()" [disabled]="!selectedRecord">Borrar</button></div>
+      }
+      @case ('unidad') {
+        <h2>ADMINISTRACION UNIDAD ADMINISTRATIVA</h2><ng-container *ngTemplateOutlet="records"/>
+        <div class="classic-actions"><button type="button" (click)="newRecord()">Nuevo</button><button type="button" (click)="editSelected()" [disabled]="!selectedRecord">Editar</button><button type="button" (click)="deleteSelected()" [disabled]="!selectedRecord">Eliminar</button><button type="button" (click)="selectUnit()" [disabled]="!selectedRecord">Seleccionar</button></div>
+      }
+      @case ('localizacion') {
+        <h2>LOCALIZACION DE ARCHIVOS</h2><fieldset><legend>Directorio donde se encuentra la Base de Datos</legend><div class="classic-fields"><label><span>Servicio de demostración</span><input readonly [value]="apiBase"/></label></div><p>La versión web utiliza una API, no directorios DBF locales.</p><ng-container *ngTemplateOutlet="records"/></fieldset><div class="classic-actions"><button type="button" (click)="unavailable('Cambiar directorio')">...</button><button type="button" (click)="unavailable('Grabar directorio')">Grabar</button></div>
+      }
     }
-
-    @if (currentResource.readOnly) {
-      <div class="message info">Esta pantalla es de consulta. La conexión mostrada corresponde al servicio de demostración, no a una base institucional.</div>
-    }
-
-    <div class="table-wrap">
+    <div class="classic-actions end"><button type="button" (click)="closeModule()">Salir</button></div>
+  </div>
+  <ng-template #records>
+        <div class="table-wrap">
       <table>
         <thead>
           <tr>
@@ -106,12 +103,15 @@
       </table>
     </div>
 
-    <div class="table-footer">
-      <span>Doble clic sobre una fila para modificarla.</span>
-      <span>Seleccionado: {{ selectedId() ?? 'Ninguno' }}</span>
-    </div>
-  </section>
 
+    <small>{{ loading() ? 'Consultando…' : visibleRows().length + ' registros' }}</small>
+  </ng-template>
+  <ng-template #generic>
+    <h3>{{ currentResource.title | uppercase }}</h3>
+    <div class="classic-actions"><input placeholder="Buscar" [ngModel]="searchText()" (ngModelChange)="searchText.set($event)"/><button type="button" (click)="load()">Buscar</button></div>
+    <ng-container *ngTemplateOutlet="records"/>
+    <div class="classic-actions"><button type="button" (click)="newRecord()" [disabled]="currentResource.readOnly">Nuevo</button><button type="button" (click)="editSelected()" [disabled]="!selectedRecord || currentResource.readOnly">Modificar</button><button type="button" (click)="deleteSelected()" [disabled]="!selectedRecord || currentResource.readOnly">Eliminar</button><button type="button" (click)="exportCsv()">Exportar CSV</button></div>
+  </ng-template>
   @if (formOpen()) {
     <div class="form-backdrop">
       <section class="form-window" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">

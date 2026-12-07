@@ -5,6 +5,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs';
+import { AuthService } from '@core/auth/auth.service';
 import { API_BASE_URL } from '@core/config/api.config';
 
 type FieldType = 'text' | 'number' | 'date' | 'password' | 'textarea' | 'checkbox';
@@ -222,6 +223,37 @@ const MODULES: ModuleDef[] = [
 })
 export class HomePage {
   private readonly http = inject(HttpClient);
+  private readonly auth = inject(AuthService);
+  protected readonly session = this.auth.session;
+  protected readonly assetSearch = signal(false);
+  protected readonly captions: Record<string,string> = { activos:'ADMINISTRACION DE ACTIVOS FIJOS', grupos:'GRUPOS CONTABLES', oficinas:'OFICINA', reportes:'REPORTES A MEDIDA', administradores:'ADMINISTRACION DE RECURSOS', respaldos:'COPIAS DE SEGURIDAD VSIAF', unidad:'ADMINISTRACION UNIDAD ADMINISTRATIVA', localizacion:'LOCALIZACION DE ARCHIVOS' };
+
+  protected selectUnit(): void {
+    const row = this.selectedRecord;
+    if (!row || this.activeResource() !== 'unidades-admin') return;
+    this.auth.selectUnit(String(row['UNIDAD']), String(row['DESCRIP'] ?? ''), String(row['ENTIDAD']));
+    this.closeModule();
+  }
+
+  protected duplicateAsset(): void {
+    const row = this.selectedRecord;
+    if (!row) return;
+    this.newRecord();
+    for (const field of this.currentResource.fields) this.setField(field.key, field.key === 'codigo' ? '' : (row[field.key] ?? ''));
+  }
+
+  protected transferAsset(): void {
+    const row = this.selectedRecord;
+    if (!row) return;
+    const id = row['id'];
+    this.selectResource('transferencias');
+    this.newRecord();
+    this.setField('activoId', id ?? '');
+  }
+
+  protected unavailable(label: string): void {
+    this.errorMessage.set(label + ': operación no disponible en la demostración académica.');
+  }
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -312,6 +344,8 @@ export class HomePage {
 
   protected selectResource(key: string): void {
     if (!RESOURCES[key]) return;
+    this.assetSearch.set(false);
+    this.rows.set([]);
     this.activeResource.set(key);
     this.selectedId.set(null);
     this.searchText.set('');
@@ -331,10 +365,12 @@ export class HomePage {
       finalize(() => this.loading.set(false)),
     ).subscribe({
       next: (data) => {
+        if (this.activeResource() !== def.endpoint || !this.moduleKey()) return;
         this.rows.set(Array.isArray(data) ? data : []);
         this.selectedId.set(null);
       },
       error: (error) => {
+        if (this.activeResource() !== def.endpoint || !this.moduleKey()) return;
         this.rows.set([]);
         this.errorMessage.set(this.readError(error, `No se pudo consultar ${def.title}.`));
       },
