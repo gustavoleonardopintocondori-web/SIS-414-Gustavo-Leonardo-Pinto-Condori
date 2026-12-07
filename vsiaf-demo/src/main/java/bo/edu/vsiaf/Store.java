@@ -26,5 +26,19 @@ class Store {
   if(jdbc.update("UPDATE demo_records SET contenido=? WHERE recurso=? AND id=?",encode(data),r,id)==0)throw new ResponseStatusException(HttpStatus.NOT_FOUND);
   return find(r,id);
  }
- synchronized void delete(String r,long id){if(jdbc.update("DELETE FROM demo_records WHERE recurso=? AND id=?",r,id)==0)throw new ResponseStatusException(HttpStatus.NOT_FOUND);}
+ private boolean referenced(String resource,String field,long id){
+  return list(resource).stream().anyMatch(row->String.valueOf(id).equals(String.valueOf(row.get(field))));
+ }
+ private void checkDelete(String r,long id){
+  boolean used=switch(r){
+   case "grupos-contables" -> referenced("auxiliares","grupoId",id)||referenced("activos-fijos","grupoId",id);
+   case "auxiliares" -> referenced("activos-fijos","auxiliarId",id);
+   case "oficinas" -> referenced("responsables","oficinaId",id)||referenced("activos-fijos","oficinaId",id);
+   case "responsables" -> referenced("activos-fijos","responsableId",id);
+   case "activos-fijos" -> referenced("transferencias","activoId",id)||referenced("revalorizaciones","activoId",id)||referenced("bajas","activoId",id);
+   default -> false;
+  };
+  if(used)throw new ResponseStatusException(HttpStatus.CONFLICT,"El registro está vinculado a otros datos. Elimine o reasigne primero los registros dependientes.");
+ }
+ synchronized void delete(String r,long id){checkDelete(r,id);if(jdbc.update("DELETE FROM demo_records WHERE recurso=? AND id=?",r,id)==0)throw new ResponseStatusException(HttpStatus.NOT_FOUND);}
 }
