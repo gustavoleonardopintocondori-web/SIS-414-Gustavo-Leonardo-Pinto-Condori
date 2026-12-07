@@ -49,7 +49,7 @@ const RESOURCES: Record<string, ResourceDef> = {
     title: 'Activos fijos',
     endpoint: 'activos-fijos',
     columns: [c('codigo', 'Código'), c('descripcion', 'Descripción'), c('valorAdquisicion', 'Valor de adquisición'), c('fechaAdquisicion', 'Fecha'), c('estadoId', 'Estado'), c('unidadId', 'Unidad')],
-    fields: [f('codigo', 'Código del activo', 'text', true), f('descripcion', 'Descripción', 'text', true), f('valorAdquisicion', 'Valor de adquisición', 'number'), f('fechaAdquisicion', 'Fecha de adquisición', 'date'), f('estadoId', 'Código de estado', 'number'), f('unidadId', 'Unidad administrativa'), f('codigoAdt','Código ADI'), f('grupoId','Grupo','number'), f('auxiliarId','Auxiliar','number'), f('oficinaId','Oficina','number'), f('responsableId','Responsable','number'), f('cargo','Cargo'), f('observaciones','Observaciones','textarea'), f('rube','ID bien'), f('organismoId','Organismo financiador','number'), f('convenio','Nro. convenio'), f('depAcuInicial','Depreciación acumulada inicial','number')],
+    fields: [f('codigo', 'Código del activo', 'text', true), f('descripcion', 'Descripción', 'text', true), f('valorAdquisicion', 'Valor de adquisición', 'number'), f('fechaAdquisicion', 'Fecha de adquisición', 'date'), f('estadoId', 'Código de estado', 'number'), f('unidadId', 'Unidad administrativa'), f('codigoAdt','Código ADI'), f('grupoId','Grupo','number'), f('auxiliarId','Auxiliar','number'), f('oficinaId','Oficina','number'), f('responsableId','Responsable','number'), f('cargo','Cargo'), f('observaciones','Observaciones','textarea'), f('rube','ID bien'), f('organismoId','Organismo financiador','number'), f('convenio','Nro. convenio'), f('depAcuInicial','Depreciación acumulada inicial','number'), f('aprobado','Aprobado','checkbox')],
   },
   'auxiliares': {
     title: 'Auxiliares',
@@ -373,9 +373,26 @@ export class HomePage {
     const row = this.selectedRecord;
     if (!row) return;
     this.newRecord();
-    for (const field of this.currentResource.fields) this.setField(field.key, field.key === 'codigo' ? '' : (row[field.key] ?? ''));
+    for (const field of this.currentResource.fields) this.setField(field.key, field.key === 'codigo' ? '' : field.key === 'aprobado' ? false : (row[field.key] ?? ''));
   }
 
+  protected approveAsset():void {
+    const row=this.selectedRecord;
+    if(!row||this.saving()||row['aprobado'])return;
+    this.ask('¿Desea aprobar el registro del activo fijo seleccionado?',()=>{
+      this.saving.set(true);
+      const payload:Row={};for(const field of RESOURCES['activos-fijos'].fields)payload[field.key]=row[field.key]??null;
+      payload['aprobado']=true;
+      this.http.put<Row>(this.apiBase+'/activos-fijos/'+encodeURIComponent(this.getId(row)),payload).pipe(finalize(()=>this.saving.set(false))).subscribe({
+        next:saved=>{this.load(false,this.getId(saved));this.notify('Registro del activo aprobado en la demostración.');},
+        error:e=>this.errorMessage.set(this.readError(e,'No se pudo aprobar el registro.'))
+      });
+    });
+  }
+  protected returnToAssets():void {
+    if(this.formOpen()){this.ask('¿Desea volver sin guardar los cambios?',()=>this.selectResource('activos-fijos'));return;}
+    this.selectResource('activos-fijos');
+  }
   protected transferAsset(): void {
     const row = this.selectedRecord;
     if (!row) return;
@@ -438,7 +455,7 @@ export class HomePage {
 
   protected requestCloseForm(): void {
     if (this.saving()) return;
-    this.confirmation.set({ text: '¿Desea cancelar la operación? Los cambios no guardados se perderán.', action: () => { this.closeForm(); if(this.activeResource()==='grupos-contables'&&this.moduleKey()==='grupos')this.selectResource('auxiliares');else if(this.activeResource()==='oficinas'&&this.moduleKey()==='oficinas')this.selectResource('responsables');this.notify('Operación cancelada. Los cambios no fueron guardados.'); } });
+    this.confirmation.set({ text: '¿Desea cancelar la operación? Los cambios no guardados se perderán.', action: () => { this.closeForm(); if(this.activeResource()==='grupos-contables'&&this.moduleKey()==='grupos')this.selectResource('auxiliares');else if(this.activeResource()==='oficinas'&&this.moduleKey()==='oficinas')this.selectResource('responsables');else if(this.activeResource()==='transferencias'&&this.moduleKey()==='activos')this.selectResource('activos-fijos');this.notify('Operación cancelada. Los cambios no fueron guardados.'); } });
   }
 
   protected readonly visibleRows = computed(() => {
@@ -579,7 +596,7 @@ export class HomePage {
   }
 
   protected save(): void {
-    if(this.saving())return;
+    if(this.saving()||!this.formOpen())return;
     const def = this.currentResource;
     if (def.readOnly) return;
     const payload: Row = { ...this.formValues() };
@@ -593,6 +610,7 @@ export class HomePage {
     }
     const id = this.editingId();
     const key = this.activeResource();
+    if(key==='activos-fijos'&&payload['valorAdquisicion']!=null&&Number(payload['valorAdquisicion'])<0){this.errorMessage.set('El costo inicial no puede ser negativo.');return;}
     this.ask(id === null ? '¿Desea guardar los datos ingresados?' : '¿Desea guardar las modificaciones realizadas?',()=>this.persistRecord(def,payload,id,key));
   }
 
@@ -610,6 +628,7 @@ export class HomePage {
         const message=id===null?'Los datos fueron ingresados correctamente.':'Los datos fueron modificados correctamente.';
         if (key === 'grupos-contables') { this.selectResource('auxiliares');this.loadCatalog('grupos-contables',this.getId(saved)); }
         else if (key === 'oficinas') { this.selectResource('responsables');this.loadCatalog('oficinas',this.getId(saved)); }
+        else if(key==='transferencias'&&this.moduleKey()==='activos'){this.selectResource('activos-fijos');}
         else this.load(false,this.getId(saved));
         this.notify(message);
       },
