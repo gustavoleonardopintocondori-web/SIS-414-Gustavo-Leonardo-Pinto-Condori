@@ -120,3 +120,5 @@
 :host.embedded{min-height:0;display:block}.window{max-width:calc(100vw - 24px)}.login{max-width:95%}
 
 .error{overflow-wrap:anywhere;line-height:1.4}
+
+.login-status{margin:4px 8px 0;padding:4px 7px;border:1px solid #9bb7c7;background:#e6f1f5;color:#284f63;font:12px/1.4 Arial,Helvetica,sans-serif;overflow-wrap:anywhere}.login-status--error{background:#fff4df;border-color:#c8b38a;color:#8e2424}

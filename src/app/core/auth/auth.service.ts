@@ -24,6 +24,7 @@ export class AuthService {
   private readonly _session = signal<Session | null>(this.restoreSession());
 
   readonly session = this._session.asReadonly();
+  readonly loginNotice = signal('');
   readonly isAuthenticated = computed(() => !!this._token());
 
   token(): string | null {
@@ -48,6 +49,7 @@ export class AuthService {
           entidad: null,
           unidad: null,
         });
+        this.loginNotice.set('Identificación correcta. Sesión iniciada.');
       }),
     );
   }
@@ -58,6 +60,7 @@ export class AuthService {
   }
 
   logout(): void {
+    this.loginNotice.set('');
     this._token.set(null);
     this._session.set(null);
     this.removeStorage('vsiaf_demo_token');

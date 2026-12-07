@@ -23,6 +23,7 @@ export class Layout {
   private readonly router = inject(Router);
 
   protected readonly session = this.auth.session;
+  protected readonly loginNotice = this.auth.loginNotice;
   protected readonly sidebarOpen = signal(false);
   protected readonly aboutOpen = signal(false);
   protected readonly loginOpen = signal(false);
@@ -74,6 +75,7 @@ export class Layout {
   }
 
   protected select(item: MenuItem): void {
+    this.loginNotice.set('');
     if (item.action === 'logout') {
       this.sidebarOpen.set(false); this.loginOpen.set(true);
       return;

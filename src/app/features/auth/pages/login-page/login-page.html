@@ -5,6 +5,11 @@
     <img src="assets/images/banner2vsiaf.jpg" alt="vSIAF - Sistema de Activos Fijos" />
   </div>
 
+  @if(error(); as message) {
+    <div class="login-status login-status--error" role="alert">{{message}}</div>
+  } @else if(loading()) {
+    <div class="login-status" role="status">Verificando identificación del usuario...</div>
+  }
   <form class="login" [formGroup]="form" (ngSubmit)="submit()" autocomplete="off">
     <h2 class="login-title">Login</h2>
     @if (!embedded) {<p class="demo-note">Réplica académica · acceso de prueba</p>}
@@ -21,8 +26,6 @@
 
 
 
-    @if(error(); as message) {<p class="error" role="alert">{{message}}</p>}
-    @if(loading()){<p class="demo-note" role="status">Conectando con la API de Render…</p>}
     <div class="actions">
       <strong>NOTA: Es sensible al contexto</strong>
       <div class="action-buttons">

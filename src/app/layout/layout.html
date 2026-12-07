@@ -57,6 +57,9 @@
         }
       </div>
     }
+    @if(loginNotice(); as message) {
+      <div class="session-status" role="status"><span>{{message}}</span><button type="button" aria-label="Cerrar aviso" (click)="loginNotice.set('')">×</button></div>
+    }
     <section class="content" [style.background-image]="background">
       <router-outlet />
     </section>
