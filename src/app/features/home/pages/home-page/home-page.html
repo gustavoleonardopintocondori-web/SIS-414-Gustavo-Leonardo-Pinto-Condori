@@ -1,3 +1,4 @@
+@if (moduleKey()) {
 <section class="workspace">
   <header class="screen-heading">
     <div>
@@ -5,7 +6,7 @@
       <h1>{{ currentModule.title }}</h1>
       <p>{{ currentModule.subtitle }}</p>
     </div>
-    <div class="system-version">DEMO · H2 temporal · No usar datos institucionales</div>
+    <div class="module-heading-actions"><div class="system-version">DEMO · H2 temporal · No usar datos institucionales</div><button type="button" class="module-close" aria-label="Cerrar ventana del módulo" title="Cerrar ventana" (click)="closeModule()">×</button></div>
   </header>
 
   <nav class="resource-tabs" aria-label="Submódulos">
@@ -185,3 +186,5 @@
     </div>
   }
 </section>
+
+}

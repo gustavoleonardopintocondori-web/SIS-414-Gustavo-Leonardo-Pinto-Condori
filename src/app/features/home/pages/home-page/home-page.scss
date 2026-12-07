@@ -475,3 +475,7 @@ tbody tr.selected td {
 .form-window footer button{background:#d4d0c8;border-color:#fff #555 #555 #fff;color:#000;border-radius:0;min-width:78px}
 .form-window footer button.primary{background:#d4d0c8;color:#000;border-color:#fff #555 #555 #fff}
 @media print{.dialog-layer{display:none!important}}
+
+.module-heading-actions{display:flex;align-items:center;gap:8px}
+.module-close{width:26px;height:25px;padding:0;border:2px solid;border-color:#fff #555 #555 #fff;background:#d4d0c8;color:#000;font:bold 19px Arial;cursor:pointer}
+.module-close:active{border-color:#555 #fff #fff #555}

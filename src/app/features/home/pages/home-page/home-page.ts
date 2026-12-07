@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import { API_BASE_URL } from '@core/config/api.config';
 
@@ -223,12 +223,13 @@ const MODULES: ModuleDef[] = [
 export class HomePage {
   private readonly http = inject(HttpClient);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly apiBase = inject(API_BASE_URL).replace(/\/+$/, '');
 
   protected readonly resources = RESOURCES;
   protected readonly modules = MODULES;
-  protected readonly moduleKey = signal('activos');
+  protected readonly moduleKey = signal('');
   protected readonly activeResource = signal('activos-fijos');
   protected readonly rows = signal<Row[]>([]);
   protected readonly selectedId = signal<string | null>(null);
@@ -273,11 +274,22 @@ export class HomePage {
 
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
-      const key = params.get('module') ?? 'activos';
-      const module = MODULES.find((item) => item.key === key) ?? MODULES[0];
-      this.moduleKey.set(module.key);
-      this.selectResource(module.resources[0]);
+      const module = MODULES.find(item => item.key === params.get('module'));
+      this.moduleKey.set(module?.key ?? '');
+      if (module) {
+        this.selectResource(module.resources[0]);
+      } else {
+        this.closeForm();
+        this.dismissMessage();
+        this.confirmation.set(null);
+        this.rows.set([]);
+        this.selectedId.set(null);
+      }
     });
+  }
+
+  protected closeModule(): void {
+    void this.router.navigateByUrl('/home');
   }
 
   protected get currentModule(): ModuleDef {

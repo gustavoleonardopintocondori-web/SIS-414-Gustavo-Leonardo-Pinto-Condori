@@ -1,5 +1,6 @@
-import { Component, inject, signal } from '@angular/core';
-import { Router, RouterOutlet } from '@angular/router';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '@core/auth/auth.service';
 import { AboutDialog } from './about-dialog/about-dialog';
 
@@ -23,7 +24,7 @@ export class Layout {
   protected readonly session = this.auth.session;
   protected readonly sidebarOpen = signal(false);
   protected readonly aboutOpen = signal(false);
-  protected readonly active = signal<string | null>('Activos Fijos');
+  protected readonly active = signal<string | null>(null);
 
   private static readonly THEMES = [
     '1.PNG',
@@ -54,6 +55,12 @@ export class Layout {
     { label: 'Administrar Unidad', mnemonic: 1, slug: 'unidad' },
     { label: 'Localizacion BD', mnemonic: 0, slug: 'localizacion' },
   ];
+
+  constructor() {
+    inject(ActivatedRoute).queryParamMap.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe(params => {
+      this.active.set(this.menu.find(item => item.slug === params.get('module'))?.label ?? null);
+    });
+  }
 
   protected toggleSidebar(): void {
     this.sidebarOpen.update((open) => !open);
