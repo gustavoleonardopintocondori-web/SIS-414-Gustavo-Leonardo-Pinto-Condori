@@ -67,12 +67,6 @@
       </div>
     }
 
-    @if (errorMessage()) {
-      <div class="message error" role="alert">{{ errorMessage() }}</div>
-    }
-    @if (successMessage()) {
-      <div class="message success" role="status">{{ successMessage() }}</div>
-    }
     @if (currentResource.readOnly) {
       <div class="message info">Esta pantalla es de consulta. La conexión mostrada corresponde al servicio de demostración, no a una base institucional.</div>
     }
@@ -118,17 +112,17 @@
   </section>
 
   @if (formOpen()) {
-    <div class="form-backdrop" (click)="closeForm()">
+    <div class="form-backdrop">
       <section class="form-window" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
         <header>
           <div>
-            <span>vSIAF · {{ currentResource.title }}</span>
-            <h2>{{ editingId() ? 'Modificar registro' : 'Nuevo registro' }}</h2>
+            <span>{{ currentResource.title | uppercase }}</span>
+            <h2>{{ editingId() ? 'Editar' : 'Nuevo' }}</h2>
           </div>
-          <button type="button" class="close" aria-label="Cerrar" (click)="closeForm()">×</button>
+          <button type="button" class="close" aria-label="Cerrar" (click)="requestCloseForm()" [disabled]="saving()">×</button>
         </header>
 
-        <form (ngSubmit)="save()">
+        <form (ngSubmit)="save()" novalidate>
           <div class="form-grid">
             @for (field of currentResource.fields; track field.key) {
               <label [class.full]="field.full">
@@ -165,11 +159,28 @@
           </div>
           <footer>
             <button type="submit" class="primary" [disabled]="saving()">
-              {{ saving() ? 'Guardando…' : 'Guardar' }}
+              {{ saving() ? 'Grabando…' : 'Grabar' }}
             </button>
-            <button type="button" (click)="closeForm()">Cancelar</button>
+            <button type="button" [disabled]="saving()" (click)="requestCloseForm()">Cancelar</button>
           </footer>
         </form>
+      </section>
+    </div>
+  }
+  @if (confirmation(); as dialog) {
+    <div class="dialog-layer">
+      <section class="classic-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirmation-title">
+        <header id="confirmation-title">V.SIAF <button type="button" aria-label="Cerrar" (click)="cancelAction()">×</button></header>
+        <div class="dialog-content"><span class="dialog-symbol question" aria-hidden="true">?</span><span>{{ dialog.text }}</span></div>
+        <footer><button type="button" (click)="confirmAction()">Aceptar</button><button type="button" (click)="cancelAction()">Cancelar</button></footer>
+      </section>
+    </div>
+  } @else if (errorMessage() || successMessage()) {
+    <div class="dialog-layer">
+      <section class="classic-dialog" role="alertdialog" aria-modal="true" aria-labelledby="message-title">
+        <header id="message-title">V.SIAF <button type="button" aria-label="Cerrar" (click)="dismissMessage()">×</button></header>
+        <div class="dialog-content"><span class="dialog-symbol" [class.error-symbol]="errorMessage()" aria-hidden="true">{{ errorMessage() ? '×' : 'i' }}</span><span>{{ errorMessage() || successMessage() }}</span></div>
+        <footer><button type="button" (click)="dismissMessage()">Aceptar</button></footer>
       </section>
     </div>
   }
