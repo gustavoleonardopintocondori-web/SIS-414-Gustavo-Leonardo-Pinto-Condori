@@ -49,7 +49,7 @@ const RESOURCES: Record<string, ResourceDef> = {
     title: 'Activos fijos',
     endpoint: 'activos-fijos',
     columns: [c('codigo', 'Código'), c('descripcion', 'Descripción'), c('valorAdquisicion', 'Valor de adquisición'), c('fechaAdquisicion', 'Fecha'), c('estadoId', 'Estado'), c('unidadId', 'Unidad')],
-    fields: [f('codigo', 'Código del activo', 'text', true), f('descripcion', 'Descripción', 'text', true), f('valorAdquisicion', 'Valor de adquisición', 'number'), f('fechaAdquisicion', 'Fecha de adquisición', 'date'), f('estadoId', 'Código de estado', 'number'), f('unidadId', 'Unidad administrativa'), f('codigoAdt','Código ADI'), f('grupoId','Grupo','number'), f('auxiliarId','Auxiliar','number'), f('oficinaId','Oficina','number'), f('responsableId','Responsable','number'), f('cargo','Cargo'), f('observaciones','Observaciones','textarea'), f('rube','ID bien'), f('organismoId','Organismo financiador','number'), f('convenio','Nro. convenio'), f('depAcuInicial','Depreciación acumulada inicial','number'), f('aprobado','Aprobado','checkbox')],
+    fields: [f('codigo', 'Código del activo', 'text', true), f('descripcion', 'Descripción', 'text', true), f('valorAdquisicion', 'Valor de adquisición', 'number'), f('fechaAdquisicion', 'Fecha de adquisición', 'date'), f('estadoId', 'Código de estado', 'number'), f('unidadId', 'Unidad administrativa'), f('codigoAdt','Código ADI'), f('grupoId','Grupo','number'), f('auxiliarId','Auxiliar','number'), f('oficinaId','Oficina','number'), f('responsableId','Responsable','number'), f('cargo','Cargo'), f('observaciones','Observaciones','textarea'), f('rube','ID bien'), f('organismoId','Organismo financiador','number'), f('convenio','Nro. convenio'), f('depAcuInicial','Depreciación acumulada inicial','number'), f('aprobado','Aprobado','checkbox'), f('depreciar','Depreciar','checkbox'), f('actualizar','Actualizar','checkbox')],
   },
   'auxiliares': {
     title: 'Auxiliares',
@@ -226,6 +226,29 @@ export class HomePage {
   private readonly auth = inject(AuthService);
   protected readonly session = this.auth.session;
   protected readonly assetSearch = signal(false);
+  protected readonly assetCatalogs = signal<Record<string,Row[]>>({});
+  protected readonly assetCalculationDate = signal('');
+  protected loadAssetCatalogs():void {
+    const req:Record<string,import('rxjs').Observable<Row[]>>={};
+    for(const name of ['grupos-contables','auxiliares','oficinas','responsables','estados','organismos-financiadores'])req[name]=this.http.get<Row[]>(this.apiBase+'/'+name);
+    forkJoin(req).subscribe({next:data=>this.assetCatalogs.set(data),error:e=>{if(this.moduleKey()==='activos')this.errorMessage.set(this.readError(e,'No se pudieron consultar los catálogos.'));}});
+  }
+  protected assetOptions(resource:string):Row[]{
+    const rows=this.assetCatalogs()[resource]??[];
+    if(resource==='auxiliares'&&this.assetValue('grupoId'))return rows.filter(r=>String(r['grupoId'])===this.assetValue('grupoId'));
+    if(resource==='responsables'&&this.assetValue('oficinaId'))return rows.filter(r=>String(r['oficinaId'])===this.assetValue('oficinaId'));
+    return rows;
+  }
+  protected assetOptionLabel(row:Row):string{return String(row['codigo']??'')+' - '+String(row['descripcion']??row['nombre']??'');}
+  protected assetCheck(key:string):boolean{return (this.inlineAsset?this.formValues()[key]:this.selectedRecord?.[key])===true;}
+  protected editOrSaveAsset():void {
+    if(this.saving()||this.loading())return;
+    if(this.inlineAsset)this.save();else if(this.selectedRecord)this.editSelected();else this.newRecord();
+  }
+  protected newAssetFromSearch():void{this.assetSearch.set(false);this.searchText.set('');this.newRecord();}
+  protected assetToday():void {this.assetCalculationDate.set(this.todayString());this.notify('Fecha de consulta actualizada. El cálculo oficial UFV no está disponible en la demostración.');}
+  protected assetCalcPart(i:number):string{return this.assetCalculationDate().split('-')[i]??'';}
+
   protected readonly reportCatalogs = signal<Record<string,Row[]>>({});
   protected readonly reportFilters = signal<Record<string,string>>({});
   protected readonly reportDate = signal(this.todayString());
@@ -288,6 +311,9 @@ export class HomePage {
   protected assetChange(key: string, value: string): void {
     if (!this.assetCanEdit(key)) return;
     this.setField(key, this.assetType(key) === 'number' ? (value === '' ? null : Number(value)) : value);
+    if(key==='grupoId')this.setField('auxiliarId',null);
+    if(key==='oficinaId'){this.setField('responsableId',null);this.setField('cargo','');}
+    if(key==='responsableId'){const row=this.assetOptions('responsables').find(r=>this.getId(r)===value);this.setField('cargo',row?.['cargo']??'');}
   }
   protected assetDatePart(part: number): string {
     const date = this.assetValue('fechaAdquisicion').split('-');
@@ -523,6 +549,7 @@ export class HomePage {
     this.successMessage.set('');
     this.confirmation.set(null);
     this.load();
+    if(key==='activos-fijos'){this.loadAssetCatalogs();this.assetCalculationDate.set(this.todayString());}
   }
 
   protected searchRecords():void {this.load(true);}
@@ -563,7 +590,7 @@ export class HomePage {
     if (this.currentResource.readOnly || this.saving()) return;
     const initial: Row = {};
     for (const field of this.currentResource.fields) initial[field.key] = field.type === 'checkbox' ? false : '';
-    if(this.activeResource()==='activos-fijos'){initial['unidadId']=this.session()?.unidad?.codigo ?? '';initial['fechaAdquisicion']=this.todayString();}
+    if(this.activeResource()==='activos-fijos'){initial['unidadId']=this.session()?.unidad?.codigo ?? '';initial['fechaAdquisicion']=this.todayString();initial['valorAdquisicion']=0;initial['depAcuInicial']=0;}
     if(['oficinas','responsables'].includes(this.activeResource()))initial['estado']='ACTIVO';
     if (this.activeResource() === 'unidades-admin') { initial['ENTIDAD'] = this.session()?.entidad?.codigo ?? 'DEMO'; initial['ESTADOUNI'] = 1; }
     this.formValues.set(initial);
@@ -629,7 +656,7 @@ export class HomePage {
         if (key === 'grupos-contables') { this.selectResource('auxiliares');this.loadCatalog('grupos-contables',this.getId(saved)); }
         else if (key === 'oficinas') { this.selectResource('responsables');this.loadCatalog('oficinas',this.getId(saved)); }
         else if(key==='transferencias'&&this.moduleKey()==='activos'){this.selectResource('activos-fijos');}
-        else this.load(false,this.getId(saved));
+        else {if(key==='activos-fijos')this.searchText.set('');this.load(false,this.getId(saved));}
         this.notify(message);
       },
       error: (error) => this.errorMessage.set(this.readError(error, 'No se pudo guardar el registro.')),
