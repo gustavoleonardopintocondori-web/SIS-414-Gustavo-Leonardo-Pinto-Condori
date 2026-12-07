@@ -180,7 +180,7 @@ const RESOURCES: Record<string, ResourceDef> = {
   'unidades-admin': {
     title: 'Unidades administrativas',
     endpoint: 'unidades-admin',
-    columns: [c('ENTIDAD', 'Entidad'), c('UNIDAD', 'Unidad'), c('DESCRIP', 'Descripción'), c('CIUDAD', 'Ciudad'), c('ESTADOUNI', 'Estado')],
+    columns: [c('UNIDAD', 'UNIDAD'), c('DESCRIP', 'DESCRIPCION'), c('CIUDAD', 'CIUDAD')],
     fields: [f('ENTIDAD', 'Código de entidad (máx. 4)', 'text', true), f('UNIDAD', 'Código de unidad (máx. 5)', 'text', true), f('DESCRIP', 'Descripción (máx. 120)'), f('CIUDAD', 'Ciudad (máx. 20)'), f('ESTADOUNI', 'Estado (0 a 9)', 'number', true)],
   },
   'usuarios': {
@@ -226,6 +226,56 @@ export class HomePage {
   private readonly auth = inject(AuthService);
   protected readonly session = this.auth.session;
   protected readonly assetSearch = signal(false);
+  protected readonly assetGeneral = [
+    ['CODIGO','codigo'], ['CODIGO ADT','codigoAdt'], ['INCORPORACION','fechaAdquisicion'], ['INDICE UFV','indiceUfv'],
+    ['DESCRIPCION','descripcion'], ['GRUPO','grupoId'], ['AUXILIAR','auxiliarId'], ['OFICINA','oficinaId'],
+    ['RESPONSABLE','responsableId'], ['CARGO','cargo'], ['ESTADO ACTIVO','estadoId'], ['OBSERVACIONES','observaciones'],
+    ['RUBE','rube'], ['ORG. FINANCIADOR','organismoId'], ['NRO CONVENIO','convenio']
+  ];
+  protected readonly assetFinance = [
+    ['COSTO INICIAL','valorAdquisicion'], ['DEP ACU INICIAL','depAcuInicial'], ['FACTOR ACTUAL','factorActual'],
+    ['VALOR ACTUAL','valorActual'], ['VIDA','vidaUtil'], ['% DEPRECIA.','porcentajeDepreciacion'],
+    ['DEP. GESTION','depGestion'], ['DEP. ACUMULADA','depAcumulada'], ['VALOR NETO','valorNeto'],
+    ['CALCULADOS A','calculadoA'], ['UFV','ufv']
+  ];
+  protected readonly catalogRows = signal<Row[]>([]);
+  protected readonly catalogId = signal('');
+  protected get catalogRecord(): Row | undefined { return this.catalogRows().find(row => this.getId(row) === this.catalogId()); }
+  protected loadCatalog(key: 'grupos-contables' | 'oficinas'): void {
+    this.catalogRows.set([]); this.catalogId.set('');
+    this.http.get<Row[]>(this.apiBase + '/' + key).subscribe({next: rows => {
+      if ((key === 'grupos-contables' && this.moduleKey() !== 'grupos') || (key === 'oficinas' && this.moduleKey() !== 'oficinas')) return;
+      this.catalogRows.set(Array.isArray(rows) ? rows : []);
+      this.catalogId.set(this.catalogRows().length ? this.getId(this.catalogRows()[0]) : '');
+    }, error: error => this.errorMessage.set(this.readError(error, 'No se pudo cargar el catálogo.'))});
+  }
+  protected pickCatalog(id: string): void { this.catalogId.set(id); }
+  protected openCatalogEditor(key: string, editing: boolean): void {
+    const row = this.catalogRecord;
+    this.selectResource(key);
+    if (!editing) { this.newRecord(); return; }
+    if (!row) return;
+    const values: Row = {};
+    for (const field of this.currentResource.fields) values[field.key] = row[field.key] ?? '';
+    this.formValues.set(values);
+    this.editingId.set(this.getId(row));
+    this.formOpen.set(true);
+  }
+  protected get displayRows(): Row[] {
+    const key = this.activeResource();
+    if (key === 'auxiliares' && this.catalogId()) return this.visibleRows().filter(row => String(row['grupoId']) === this.catalogId());
+    return this.visibleRows();
+  }
+  protected newAuxiliary(): void {
+    this.selectResource('auxiliares');
+    this.newRecord();
+    this.setField('grupoId', this.catalogId() ? Number(this.catalogId()) : '');
+  }
+  protected newResponsible(): void {
+    this.selectResource('responsables');
+    this.newRecord();
+    this.setField('oficinaId', this.catalogId() ? Number(this.catalogId()) : '');
+  }
   protected readonly captions: Record<string,string> = { activos:'ADMINISTRACION DE ACTIVOS FIJOS', grupos:'GRUPOS CONTABLES', oficinas:'OFICINA', reportes:'REPORTES A MEDIDA', administradores:'ADMINISTRACION DE RECURSOS', respaldos:'COPIAS DE SEGURIDAD VSIAF', unidad:'ADMINISTRACION UNIDAD ADMINISTRATIVA', localizacion:'LOCALIZACION DE ARCHIVOS' };
 
   protected selectUnit(): void {
@@ -309,7 +359,9 @@ export class HomePage {
       const module = MODULES.find(item => item.key === params.get('module'));
       this.moduleKey.set(module?.key ?? '');
       if (module) {
-        this.selectResource(module.resources[0]);
+        if (module.key === 'grupos') { this.loadCatalog('grupos-contables'); this.selectResource('auxiliares'); }
+        else if (module.key === 'oficinas') { this.loadCatalog('oficinas'); this.selectResource('responsables'); }
+        else this.selectResource(module.resources[0]);
       } else {
         this.closeForm();
         this.dismissMessage();
@@ -390,6 +442,7 @@ export class HomePage {
     if (this.currentResource.readOnly) return;
     const initial: Row = {};
     for (const field of this.currentResource.fields) initial[field.key] = field.type === 'checkbox' ? false : '';
+    if (this.activeResource() === 'unidades-admin') { initial['ENTIDAD'] = this.session()?.entidad?.codigo ?? ''; initial['ESTADOUNI'] = 1; }
     this.formValues.set(initial);
     this.editingId.set(null);
     this.formOpen.set(true);
@@ -430,6 +483,7 @@ export class HomePage {
       return;
     }
     const id = this.editingId();
+    const key = this.activeResource();
     const url = `${this.apiBase}/${def.endpoint}${id === null ? '' : `/${encodeURIComponent(id)}`}`;
     this.saving.set(true);
     this.errorMessage.set('');
@@ -440,7 +494,9 @@ export class HomePage {
       next: () => {
         this.closeForm();
         this.successMessage.set(id === null ? 'Los datos fueron ingresados correctamente' : 'Los datos fueron modificados correctamente.');
-        this.load();
+        if (key === 'grupos-contables') { this.loadCatalog('grupos-contables'); this.selectResource('auxiliares'); this.successMessage.set('Los datos fueron guardados correctamente.'); }
+        else if (key === 'oficinas') { this.loadCatalog('oficinas'); this.selectResource('responsables'); this.successMessage.set('Los datos fueron guardados correctamente.'); }
+        else this.load();
       },
       error: (error) => this.errorMessage.set(this.readError(error, 'No se pudo guardar el registro.')),
     });
