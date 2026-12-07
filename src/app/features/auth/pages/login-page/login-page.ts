@@ -1,9 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
-
-declare const DEMO_MODE: boolean;
+import { Router } from '@angular/router';
 import { AuthService } from '@core/auth/auth.service';
 
 @Component({
@@ -16,8 +14,6 @@ export class LoginPage {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
-  protected readonly directAccess = typeof DEMO_MODE !== 'undefined' && DEMO_MODE && this.route.snapshot.queryParamMap.get('salir') !== '1';
 
   protected readonly error = signal<string | null>(null);
   protected readonly loading = signal(false);
@@ -26,16 +22,6 @@ export class LoginPage {
     username: ['', Validators.required],
     password: ['', Validators.required],
   });
-
-  constructor() {
-    if (this.directAccess) {
-      if (this.auth.isAuthenticated()) {
-        void this.router.navigateByUrl('/home', { replaceUrl: true });
-      } else {
-        this.submitDemo();
-      }
-    }
-  }
 
   protected submit(): void {
     if (this.form.invalid) {
@@ -49,17 +35,11 @@ export class LoginPage {
     });
   }
 
-  // Este botón evita que el autocompletado del navegador envíe un usuario antiguo como "admin".
-  protected submitDemo(): void {
-    this.form.setValue({ username: 'demo', password: 'demo' });
-    this.authenticate({ username: 'demo', password: 'demo' });
-  }
-
   private authenticate(credentials: { username: string; password: string }): void {
     this.error.set(null);
     this.loading.set(true);
     this.auth.login(credentials).subscribe({
-      next: () => this.router.navigateByUrl('/home', { replaceUrl: true }),
+      next: () => this.router.navigateByUrl('/home'),
       error: (err: HttpErrorResponse) => {
         this.loading.set(false);
         const backendMessage =
