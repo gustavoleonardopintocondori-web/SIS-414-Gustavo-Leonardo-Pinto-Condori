@@ -70,4 +70,15 @@ class CrudIntegrationTest {
   mvc.perform(delete("/api/auxiliares/"+auxiliary.path("id").asText()).header("Authorization","Bearer "+t)).andExpect(status().isNoContent());
   mvc.perform(delete(path).header("Authorization","Bearer "+t)).andExpect(status().isNoContent());
  }
+ @Test void conservaCamposFichaActivos() throws Exception {
+  String t=token();
+  var data=new LinkedHashMap<String,Object>();
+  data.put("codigo","QA-FICHA");data.put("descripcion","Ficha QA");
+  data.put("valorAdquisicion",100);data.put("depreciar",true);data.put("actualizar",false);data.put("aprobado",false);
+  var row=create("activos-fijos",data,t);String path="/api/activos-fijos/"+row.path("id").asText();
+  mvc.perform(get(path)).andExpect(status().isOk()).andExpect(jsonPath("$.depreciar").value(true)).andExpect(jsonPath("$.actualizar").value(false));
+  data.put("aprobado",true);data.put("descripcion","Ficha actualizada");
+  mvc.perform(put(path).header("Authorization","Bearer "+t).contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(data))).andExpect(status().isOk()).andExpect(jsonPath("$.aprobado").value(true)).andExpect(jsonPath("$.descripcion").value("Ficha actualizada"));
+  mvc.perform(delete(path).header("Authorization","Bearer "+t)).andExpect(status().isNoContent());
+ }
 }
