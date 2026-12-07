@@ -257,7 +257,7 @@ export class HomePage {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly apiBase = inject(API_BASE_URL).replace(/\/+$/, '');
+  protected readonly apiBase = inject(API_BASE_URL).replace(/\/+$/, '');
 
   protected readonly resources = RESOURCES;
   protected readonly modules = MODULES;
@@ -480,8 +480,8 @@ export class HomePage {
     const name = `Respaldo ${new Date().toLocaleString()}`;
     this.http.post(`${this.apiBase}/respaldos/respaldar`, { nombre: name }).subscribe({
       next: () => {
-        this.successMessage.set('Respaldo de demostración creado.');
         this.selectResource('respaldos');
+        this.successMessage.set('Respaldo de demostración creado.');
       },
       error: (error) => this.errorMessage.set(this.readError(error, 'No se pudo crear el respaldo.')),
     });
