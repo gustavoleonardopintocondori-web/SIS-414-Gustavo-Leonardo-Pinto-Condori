@@ -240,6 +240,27 @@ export class HomePage {
   protected readonly saving = signal(false);
   protected readonly errorMessage = signal('');
   protected readonly successMessage = signal('');
+  protected readonly confirmation = signal<{ text: string; action: () => void } | null>(null);
+
+  protected dismissMessage(): void {
+    this.errorMessage.set('');
+    this.successMessage.set('');
+  }
+
+  protected confirmAction(): void {
+    const dialog = this.confirmation();
+    this.confirmation.set(null);
+    dialog?.action();
+  }
+
+  protected cancelAction(): void {
+    this.confirmation.set(null);
+  }
+
+  protected requestCloseForm(): void {
+    if (this.saving()) return;
+    this.confirmation.set({ text: '¿Desea cancelar la operación? Los cambios no guardados se perderán.', action: () => { this.closeForm(); this.dismissMessage(); } });
+  }
 
   protected readonly visibleRows = computed(() => {
     const query = this.searchText().trim().toLocaleLowerCase();
@@ -286,6 +307,7 @@ export class HomePage {
     this.editingId.set(null);
     this.errorMessage.set('');
     this.successMessage.set('');
+    this.confirmation.set(null);
     this.load();
   }
 
@@ -354,6 +376,11 @@ export class HomePage {
     if (def.readOnly) return;
     const payload: Row = { ...this.formValues() };
     if (this.activeResource() === 'usuarios' && !payload['psw']) delete payload['psw'];
+    const missing = def.fields.find(field => field.required && (payload[field.key] === null || payload[field.key] === undefined || String(payload[field.key]).trim() === ''));
+    if (missing) {
+      this.errorMessage.set(`Debe ingresar el campo: ${missing.label}.`);
+      return;
+    }
     const id = this.editingId();
     const url = `${this.apiBase}/${def.endpoint}${id === null ? '' : `/${encodeURIComponent(id)}`}`;
     this.saving.set(true);
@@ -364,7 +391,7 @@ export class HomePage {
     request.pipe(finalize(() => this.saving.set(false))).subscribe({
       next: () => {
         this.closeForm();
-        this.successMessage.set(id === null ? 'Registro guardado correctamente.' : 'Registro actualizado correctamente.');
+        this.successMessage.set(id === null ? 'Los datos fueron ingresados correctamente' : 'Los datos fueron modificados correctamente.');
         this.load();
       },
       error: (error) => this.errorMessage.set(this.readError(error, 'No se pudo guardar el registro.')),
@@ -374,11 +401,16 @@ export class HomePage {
   protected deleteSelected(): void {
     const row = this.selectedRecord;
     if (!row || this.currentResource.readOnly) return;
-    if (!window.confirm('¿Está seguro de eliminar el registro seleccionado?')) return;
     const id = this.getId(row);
-    this.http.delete(`${this.apiBase}/${this.currentResource.endpoint}/${encodeURIComponent(id)}`).subscribe({
+    const endpoint = this.currentResource.endpoint;
+    this.confirmation.set({ text: '¿Está seguro de eliminar el registro seleccionado?', action: () => this.deleteRecord(endpoint, id) });
+  }
+
+  private deleteRecord(endpoint: string, id: string): void {
+    this.dismissMessage();
+    this.http.delete(`${this.apiBase}/${endpoint}/${encodeURIComponent(id)}`).subscribe({
       next: () => {
-        this.successMessage.set('Registro eliminado.');
+        this.successMessage.set('El registro fue eliminado correctamente.');
         this.load();
       },
       error: (error) => this.errorMessage.set(this.readError(error, 'No se pudo eliminar el registro.')),
