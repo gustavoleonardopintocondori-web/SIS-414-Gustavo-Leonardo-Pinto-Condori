@@ -29,7 +29,8 @@ export class LoginPage {
   });
 
   protected submit(): void {
-    if (this.form.invalid) {
+    if (this.loading() || this.success()) return;
+    if (this.form.invalid || !this.form.getRawValue().username.trim()) {
       this.form.markAllAsTouched();
       this.error.set('Debe ingresar el nombre del usuario y la contraseña.');
       return;
@@ -51,7 +52,9 @@ export class LoginPage {
         const backendMessage =
           typeof err.error?.mensaje === 'string' ? err.error.mensaje :
           typeof err.error?.message === 'string' ? err.error.message : null;
-        if (backendMessage) {
+        if (err.status === 0 || [502,503,504].includes(err.status)) {
+          this.error.set('El servidor de Render no respondió. Compruebe su conexión y vuelva a pulsar Aceptar.');
+        } else if (backendMessage) {
           this.error.set(`${backendMessage} (HTTP ${err.status})`);
         } else if (err.status === 401 || err.status === 403) {
           this.error.set('Nombre de usuario o contraseña incorrectos. (HTTP ' + err.status + ').');

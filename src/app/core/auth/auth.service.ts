@@ -1,6 +1,6 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, tap } from 'rxjs';
+import { Observable, tap, retry, timer, throwError } from 'rxjs';
 import { API_BASE_URL } from '@core/config/api.config';
 import { Session } from '@core/models/session.model';
 
@@ -34,8 +34,10 @@ export class AuthService {
     return this.http.post<LoginResponse>(`${this.baseUrl}/auth/login`, {
       usuario: credentials.username,
       password: credentials.password,
-    }).pipe(
+    }, { timeout: 90000 }).pipe(
+      retry({ count: 1, delay: (error: HttpErrorResponse) => [0, 502, 503, 504].includes(error.status) ? timer(2500) : throwError(() => error) }),
       tap((response) => {
+        if (!response?.token || typeof response.token !== 'string') throw new Error('El servidor no devolvió una sesión válida.');
         this._token.set(response.token);
         this.writeStorage('vsiaf_demo_token', response.token);
         this.writeStorage('vsiaf_demo_user', credentials.username);
