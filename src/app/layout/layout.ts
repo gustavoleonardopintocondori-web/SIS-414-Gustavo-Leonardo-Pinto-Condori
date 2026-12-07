@@ -71,6 +71,6 @@ export class Layout {
 
   protected logout(): void {
     this.auth.logout();
-    this.router.navigateByUrl('/login');
+    this.router.navigateByUrl('/login?salir=1');
   }
 }
