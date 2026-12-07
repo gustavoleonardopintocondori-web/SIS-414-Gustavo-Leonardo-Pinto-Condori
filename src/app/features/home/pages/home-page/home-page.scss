@@ -296,7 +296,7 @@ tbody tr.selected td {
   display: grid;
   place-items: center;
   padding: 14px;
-  background: rgb(0 22 48 / 42%);
+  background: transparent;
 }
 
 .form-window {
@@ -304,8 +304,8 @@ tbody tr.selected td {
   max-height: min(88vh, 820px);
   overflow: auto;
   border: 1px solid #6b8299;
-  background: #eef5fc;
-  box-shadow: 0 8px 28px rgb(0 0 0 / 35%);
+  background: #d4d0c8;
+  box-shadow: 3px 3px 0 rgb(0 0 0 / 35%);
 }
 
 .form-window > header {
@@ -314,8 +314,8 @@ tbody tr.selected td {
   justify-content: space-between;
   padding: 9px 12px;
   border-bottom: 1px solid #7f9fbd;
-  background: linear-gradient(90deg, #9cb9d8, #c4d9ee);
-  color: #143e67;
+  background: linear-gradient(90deg, #0a246a, #a6caf0);
+  color: #fff;
 }
 
 .form-window > header span {
@@ -395,7 +395,7 @@ tbody tr.selected td {
   gap: 7px;
   padding: 10px 14px;
   border-top: 1px solid #b0c4d8;
-  background: #e2edf8;
+  background: #d4d0c8;
 }
 
 @media (max-width: 700px) {
@@ -460,3 +460,18 @@ tbody tr.selected td {
     overflow: visible;
   }
 }
+
+.dialog-layer{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:12px;background:transparent}
+.classic-dialog{width:min(390px,100%);background:#d4d0c8;border:2px solid;border-color:#fff #404040 #404040 #fff;box-shadow:3px 3px 0 #0005;color:#111;font:13px Arial,sans-serif}
+.classic-dialog header{display:flex;align-items:center;justify-content:space-between;padding:3px 5px;background:linear-gradient(90deg,#0a246a,#a6caf0);color:white;font-weight:bold}
+.classic-dialog button{min-width:78px;padding:4px 9px;border:2px solid;border-color:#fff #555 #555 #fff;background:#d4d0c8;color:#000;cursor:pointer;font:12px Arial,sans-serif}
+.classic-dialog header button{min-width:0;width:22px;height:20px;padding:0;font-weight:bold}
+.classic-dialog button:active{border-color:#555 #fff #fff #555}
+.classic-dialog button:focus-visible{outline:1px dotted #000;outline-offset:-5px}
+.dialog-content{display:flex;align-items:center;gap:14px;padding:20px 14px;overflow-wrap:anywhere}
+.dialog-symbol{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#164aaf;color:#fff;font:bold 24px Arial;box-shadow:inset 1px 1px 2px #fff8}
+.dialog-symbol.error-symbol{background:#c00000}
+.classic-dialog footer{display:flex;justify-content:center;gap:8px;padding:0 10px 14px}
+.form-window footer button{background:#d4d0c8;border-color:#fff #555 #555 #fff;color:#000;border-radius:0;min-width:78px}
+.form-window footer button.primary{background:#d4d0c8;color:#000;border-color:#fff #555 #555 #fff}
+@media print{.dialog-layer{display:none!important}}
