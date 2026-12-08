@@ -19,13 +19,18 @@ public class OficinaController {
  @Schema(description="Campos provisionales de demostración; no son el esquema DBF oficial")
  public record Datos(@NotBlank String codigo, @NotBlank String nombre, String unidadId, String observacion, String estado){}
  @GetMapping @Operation(summary="Oficina - Listar")
- public List<Map<String,Object>> listar(){return store.list(R);}
+ public List<Map<String,Object>> listar(@RequestParam(name="unidadId",required=false) String parent){return store.list(R).stream().filter(row->parent==null||parent.toString().equals(Objects.toString(row.get("unidadId"),""))).toList();}
  @GetMapping("/{id}") @Operation(summary="Oficina - Obtener por id")
  public Map<String,Object> obtener(@PathVariable("id") long id){return store.find(R,id);}
  @PostMapping @ResponseStatus(HttpStatus.CREATED) @SecurityRequirement(name="demoBearer") @Operation(summary="Oficina - Nuevo")
- public Map<String,Object> crear(@Valid @RequestBody Datos data){return store.create(R,data);}
+ public synchronized Map<String,Object> crear(@Valid @RequestBody Datos data){validar(data,null);return store.create(R,data);}
  @PutMapping("/{id}") @SecurityRequirement(name="demoBearer") @Operation(summary="Oficina - Modificar")
- public Map<String,Object> modificar(@PathVariable("id") long id,@Valid @RequestBody Datos data){return store.update(R,id,data);}
+ public synchronized Map<String,Object> modificar(@PathVariable("id") long id,@Valid @RequestBody Datos data){validar(data,id);return store.update(R,id,data);}
+ private void validar(Datos d,Long id){
+  if(d.estado()!=null&&!d.estado().isBlank()&&!Set.of("ACTIVO","INACTIVO").contains(d.estado()))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Estado inválido.");
+  
+  if(store.list(R).stream().anyMatch(row->!Objects.equals(id,((Number)row.get("id")).longValue())&&Objects.toString(d.unidadId(),"").equals(Objects.toString(row.get("unidadId"),""))&&d.codigo().trim().equalsIgnoreCase(Objects.toString(row.get("codigo"),"").trim())))throw new ResponseStatusException(HttpStatus.CONFLICT,"Ya existe ese código en el catálogo seleccionado.");
+ }
  @DeleteMapping("/{id}") @ResponseStatus(HttpStatus.NO_CONTENT) @SecurityRequirement(name="demoBearer") @Operation(summary="Oficina - Eliminar (demo)")
  public void eliminar(@PathVariable("id") long id){store.delete(R,id);}
  

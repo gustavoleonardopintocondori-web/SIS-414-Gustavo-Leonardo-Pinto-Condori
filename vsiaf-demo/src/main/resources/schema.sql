@@ -71,8 +71,16 @@ INSERT INTO demo_records VALUES ('auxiliares',15,'{"codigo":"DEMO-A15","descripc
 INSERT INTO demo_records VALUES ('auxiliares',16,'{"codigo":"DEMO-A16","descripcion":"CUADRATRACK","grupoId":8}');
 INSERT INTO demo_records VALUES ('auxiliares',17,'{"codigo":"DEMO-A17","descripcion":"REMOLQUE","grupoId":8}');
 -- Datos ficticios para probar listas sin sustituir padrones reales.
-INSERT INTO demo_records VALUES ('oficinas',1,'{"codigo":"DEMO-O1","nombre":"OFICINA DE DEMOSTRACIÓN","unidadId":"UEEA","estado":"ACTIVO"}');
-INSERT INTO demo_records VALUES ('responsables',1,'{"codigo":"DEMO-R1","nombre":"RESPONSABLE DE DEMOSTRACIÓN","cargo":"ENCARGADO DE PRUEBA","oficinaId":1,"estado":"ACTIVO"}');
+INSERT INTO demo_records VALUES ('oficinas',1,'{"codigo":"1","nombre":"Secretaria","unidadId":"UEEA","observacion":"administrativa","estado":"INACTIVO"}');
+-- Registros de práctica transcritos de la captura; CI de ejemplo.
+INSERT INTO demo_records VALUES ('responsables',1,'{"codigo":"1","nombre":"ANA PERZ","cargo":"SECRETARIA","ci":"0000000","expedido":"PTS","estado":"INACTIVO","oficinaId":1}');
+INSERT INTO demo_records VALUES ('responsables',2,'{"codigo":"2","nombre":"LUIS ROJAS","cargo":"AUXILIAR DE SECRETARIA","ci":"0000002","expedido":"PTS","estado":"INACTIVO","oficinaId":1}');
+INSERT INTO demo_records VALUES ('responsables',3,'{"codigo":"3","nombre":"MARTA FLORES","cargo":"ASISTENTE ADMINISTRATIVO","ci":"0000003","expedido":"PTS","estado":"INACTIVO","oficinaId":1}');
+INSERT INTO demo_records VALUES ('responsables',4,'{"codigo":"4","nombre":"JUAN VARGAS","cargo":"DIRECTOR","ci":"0000004","expedido":"PTS","estado":"INACTIVO","oficinaId":1}');
+INSERT INTO demo_records VALUES ('responsables',5,'{"codigo":"5","nombre":"ROSA LOPEZ","cargo":"ENCARGADA DE ARCHIVO","ci":"0000005","expedido":"PTS","estado":"INACTIVO","oficinaId":1}');
+INSERT INTO demo_records VALUES ('responsables',6,'{"codigo":"6","nombre":"PEDRO CRUZ","cargo":"RECEPCIONISTA","ci":"0000006","expedido":"PTS","estado":"INACTIVO","oficinaId":1}');
+INSERT INTO demo_records VALUES ('responsables',7,'{"codigo":"7","nombre":"ELENA SALAZAR","cargo":"TECNICA ADMINISTRATIVO","ci":"0000007","expedido":"PTS","estado":"INACTIVO","oficinaId":1}');
+INSERT INTO demo_records VALUES ('responsables',8,'{"codigo":"8","nombre":"CARLOS GUTIERREZ","cargo":"AUXILIAR ADMINISTRATIVO","ci":"0000008","expedido":"PTS","estado":"INACTIVO","oficinaId":1}');
 INSERT INTO demo_records VALUES ('estados',1,'{"codigo":"DEMO-E1","descripcion":"BUENO (DEMO)"}');
 INSERT INTO demo_records VALUES ('estados',2,'{"codigo":"DEMO-E2","descripcion":"REGULAR (DEMO)"}');
 INSERT INTO demo_records VALUES ('estados',3,'{"codigo":"DEMO-E3","descripcion":"MALO (DEMO)"}');

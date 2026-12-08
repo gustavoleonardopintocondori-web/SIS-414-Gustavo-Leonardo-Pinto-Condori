@@ -119,4 +119,16 @@ class CrudIntegrationTest {
   }
   mvc.perform(get("/api/auxiliares").param("grupoId","1")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(8)).andExpect(jsonPath("$[0].descripcion").value("AULAS"));
  }
+ @Test void oficinaYResponsablesDeReferencia() throws Exception {
+  mvc.perform(get("/api/oficinas/1")).andExpect(status().isOk()).andExpect(jsonPath("$.nombre").value("Secretaria")).andExpect(jsonPath("$.observacion").value("administrativa")).andExpect(jsonPath("$.estado").value("INACTIVO"));
+  mvc.perform(get("/api/responsables").param("oficinaId","1")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(8)).andExpect(jsonPath("$[0].ci").value("0000000"));
+  String t=token();
+  var office=create("oficinas",Map.of("codigo","QA-OFF","nombre","Oficina QA","unidadId","UEEA","estado","ACTIVO"),t);
+  String id=office.path("id").asText();
+  var person=create("responsables",Map.of("codigo","1","nombre","Responsable QA","ci","0000999","expedido","PTS","oficinaId",Long.parseLong(id),"estado","ACTIVO"),t);
+  mvc.perform(get("/api/responsables").param("oficinaId",id)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
+  mvc.perform(put("/api/responsables/"+person.path("id").asText()).header("Authorization","Bearer "+t).contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(Map.of("codigo","1","nombre","Responsable QA","oficinaId",Long.parseLong(id),"estado","INACTIVO")))).andExpect(status().isOk()).andExpect(jsonPath("$.estado").value("INACTIVO"));
+  mvc.perform(delete("/api/responsables/"+person.path("id").asText()).header("Authorization","Bearer "+t)).andExpect(status().isNoContent());
+  mvc.perform(delete("/api/oficinas/"+id).header("Authorization","Bearer "+t)).andExpect(status().isNoContent());
+ }
 }
