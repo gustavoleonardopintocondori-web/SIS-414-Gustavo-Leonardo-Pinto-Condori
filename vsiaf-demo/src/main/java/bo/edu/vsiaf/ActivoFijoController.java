@@ -23,9 +23,24 @@ public class ActivoFijoController {
  @GetMapping("/{id}") @Operation(summary="ActivoFijo - Obtener por id")
  public Map<String,Object> obtener(@PathVariable("id") long id){return store.find(R,id);}
  @PostMapping @ResponseStatus(HttpStatus.CREATED) @SecurityRequirement(name="demoBearer") @Operation(summary="ActivoFijo - Nuevo")
- public Map<String,Object> crear(@Valid @RequestBody Datos data){return store.create(R,data);}
+ public synchronized Map<String,Object> crear(@Valid @RequestBody Datos data){validar(data,null);return store.create(R,data);}
  @PutMapping("/{id}") @SecurityRequirement(name="demoBearer") @Operation(summary="ActivoFijo - Modificar")
- public Map<String,Object> modificar(@PathVariable("id") long id,@Valid @RequestBody Datos data){return store.update(R,id,data);}
+ public synchronized Map<String,Object> modificar(@PathVariable("id") long id,@Valid @RequestBody Datos data){validar(data,id);return store.update(R,id,data);}
+ private Map<String,Object> reference(String resource,Long id){
+  return id==null?null:store.find(resource,id);
+ }
+ private void validar(Datos d,Long id){
+  String unit=Objects.toString(d.unidadId(),"").trim();
+  boolean duplicate=store.list(R).stream().anyMatch(row->!Objects.equals(id,((Number)row.get("id")).longValue())&&d.codigo().trim().equalsIgnoreCase(Objects.toString(row.get("codigo"),"").trim())&&unit.equalsIgnoreCase(Objects.toString(row.get("unidadId"),"").trim()));
+  if(duplicate)throw new ResponseStatusException(HttpStatus.CONFLICT,"Ya existe un activo con ese código en la unidad.");
+  reference("grupos-contables",d.grupoId());
+  Map<String,Object> aux=reference("auxiliares",d.auxiliarId());
+  if(aux!=null&&(d.grupoId()==null||!d.grupoId().toString().equals(Objects.toString(aux.get("grupoId"),""))))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"El auxiliar no pertenece al grupo seleccionado.");
+  reference("oficinas",d.oficinaId());
+  Map<String,Object> resp=reference("responsables",d.responsableId());
+  if(resp!=null&&(d.oficinaId()==null||!d.oficinaId().toString().equals(Objects.toString(resp.get("oficinaId"),""))))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"El responsable no pertenece a la oficina seleccionada.");
+  reference("estados",d.estadoId());reference("organismos-financiadores",d.organismoId());
+ }
  @DeleteMapping("/{id}") @ResponseStatus(HttpStatus.NO_CONTENT) @SecurityRequirement(name="demoBearer") @Operation(summary="ActivoFijo - Eliminar (demo)")
  public void eliminar(@PathVariable("id") long id){store.delete(R,id);}
  

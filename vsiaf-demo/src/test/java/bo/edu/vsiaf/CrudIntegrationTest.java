@@ -95,4 +95,14 @@ class CrudIntegrationTest {
   mvc.perform(delete("/api/activos-fijos/"+id).header("Authorization","Bearer "+t)).andExpect(status().isNoContent());
   mvc.perform(delete("/api/unidades-admin/"+unit.path("id").asText()).header("Authorization","Bearer "+t)).andExpect(status().isNoContent());
  }
+ @Test void catalogoObservadoYValidaciones() throws Exception {
+  String t=token();
+  mvc.perform(get("/api/grupos-contables/8")).andExpect(status().isOk()).andExpect(jsonPath("$.descripcion").value("VEHÍCULOS AUTOMOTORES")).andExpect(jsonPath("$.vidaUtil").value(5));
+  var data=new LinkedHashMap<String,Object>();data.put("codigo","QA-CAT");data.put("descripcion","Vehículo QA");data.put("grupoId",8);data.put("auxiliarId",8);data.put("unidadId","UEEA");
+  var row=create("activos-fijos",data,t);
+  mvc.perform(post("/api/activos-fijos").header("Authorization","Bearer "+t).contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(data))).andExpect(status().isConflict());
+  data.put("grupoId",1);
+  mvc.perform(put("/api/activos-fijos/"+row.path("id").asText()).header("Authorization","Bearer "+t).contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(data))).andExpect(status().isBadRequest());
+  mvc.perform(delete("/api/activos-fijos/"+row.path("id").asText()).header("Authorization","Bearer "+t)).andExpect(status().isNoContent());
+ }
 }
