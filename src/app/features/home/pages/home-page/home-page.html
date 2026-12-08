@@ -53,10 +53,32 @@
           <div class="group-fields"><div class="group-small">
             <label>Grupo <input readonly [value]="catalogRecord?.['codigo'] ?? ''"/></label>
             <label>Vida Util <input readonly [value]="catalogRecord?.['vidaUtil'] ?? ''"/></label>
-          </div><div class="group-long"><label>Nombre <select [ngModel]="catalogId()" (ngModelChange)="pickCatalog($event); selectResource('auxiliares')"><option value="">Seleccione</option>@for (row of catalogRows(); track getId(row)) {<option [value]="getId(row)">{{ row['descripcion'] }}</option>}</select></label><label>Observaciones <textarea readonly [value]="catalogRecord?.['observ'] ?? ''"></textarea></label></div></div>
-          <div class="group-grid"><div class="group-checks"><label>Deprecia <input type="checkbox" disabled [checked]="catalogRecord?.['depreciar'] === true"/></label><label>Actualiza <input type="checkbox" disabled [checked]="catalogRecord?.['actualizar'] === true"/></label></div><ng-container *ngTemplateOutlet="records"/></div>
-          <div class="classic-actions reference-buttons"><button type="button" (click)="newAuxiliary()">Nuevo</button><button type="button" (click)="editSelected()" [disabled]="!selectedRecord">Modificar</button><button type="button" (click)="save()" [disabled]="!formOpen() || saving()">Guardar</button><button type="button" (click)="deleteSelected()" [disabled]="!selectedRecord">Eliminar</button><button type="button" (click)="requestCloseForm()" [disabled]="!formOpen() || saving()">Deshacer</button><button type="button" (click)="closeModule()">Salir</button></div>
-          <div class="catalog-management"><button type="button" (click)="openCatalogEditor('grupos-contables',false)">Nuevo grupo</button><button type="button" (click)="openCatalogEditor('grupos-contables',true)" [disabled]="!catalogRecord">Editar grupo</button><button type="button" (click)="deleteCatalog('grupos-contables')" [disabled]="!catalogRecord || saving()">Eliminar grupo</button></div>
+          </div><div class="group-long"><label>Nombre <select [disabled]="formOpen() || saving()" [ngModel]="catalogId()" (ngModelChange)="pickCatalog($event)"><option value="">Seleccione</option>@for (row of catalogRows(); track getId(row)) {<option [value]="getId(row)">{{row['descripcion']}}</option>}</select></label><label>Observaciones <textarea readonly [value]="catalogRecord?.['observ'] ?? ''"></textarea></label></div></div>
+          <div class="group-grid">
+            <div class="group-checks"><label>Deprecia <input type="checkbox" disabled [checked]="catalogRecord?.['depreciar'] === true"/></label><label>Actualiza <input type="checkbox" disabled [checked]="catalogRecord?.['actualizar'] === true"/></label></div>
+            <div class="table-wrap auxiliary-grid">
+              <table><thead><tr><th>CODIGO</th><th>NOMBRE AUXILIAR</th></tr></thead><tbody>
+                @for(row of auxiliaryGridRows;track getId(row)){
+                  <tr [class.selected]="isSelected(row)||auxiliaryIsEditing(row)" (click)="!formOpen() && selectRow(row)" (dblclick)="!formOpen() && editRow(row)">
+                    @if(auxiliaryIsEditing(row)){
+                      <td><input aria-label="Código auxiliar" [ngModel]="formValues()['codigo']" (ngModelChange)="setField('codigo',$event)"/></td>
+                      <td><input aria-label="Nombre auxiliar" [ngModel]="formValues()['descripcion']" (ngModelChange)="setField('descripcion',$event)"/></td>
+                    }@else{<td>{{row['codigo']}}</td><td>{{row['descripcion']}}</td>}
+                  </tr>
+                }
+                @for(blank of fillerRows;track blank){<tr class="filler-row"><td>&nbsp;</td><td>&nbsp;</td></tr>}
+              </tbody></table>
+            </div>
+          </div>
+          <div class="classic-actions reference-buttons">
+            <button type="button" (click)="newAuxiliary()" [disabled]="!catalogId() || formOpen() || saving() || loading()">Nuevo</button>
+            <button type="button" (click)="editSelected()" [disabled]="!selectedRecord || formOpen() || saving()">Modificar</button>
+            <button type="button" (click)="save()" [disabled]="!inlineAuxiliary || saving()">Guardar</button>
+            <button type="button" (click)="deleteSelected()" [disabled]="!selectedRecord || formOpen() || saving()">Eliminar</button>
+            <button type="button" (click)="requestCloseForm()" [disabled]="!inlineAuxiliary || saving()">Deshacer</button>
+            <button type="button" (click)="closeModule()" [disabled]="saving()">Salir</button>
+          </div>
+          <details class="group-catalog-admin"><summary>Administrar catálogo de grupos</summary><div class="catalog-management"><button type="button" (click)="openCatalogEditor('grupos-contables',false)" [disabled]="formOpen() || saving()">Nuevo grupo</button><button type="button" (click)="openCatalogEditor('grupos-contables',true)" [disabled]="!catalogRecord || formOpen() || saving()">Editar grupo</button><button type="button" (click)="deleteCatalog('grupos-contables')" [disabled]="!catalogRecord || formOpen() || saving()">Eliminar grupo</button></div></details>
         </div>
       }
       @case ('oficinas') {
@@ -183,7 +205,7 @@
     <ng-container *ngTemplateOutlet="records"/>
     <div class="classic-actions"><button type="button" (click)="newRecord()" [disabled]="currentResource.readOnly">Nuevo</button><button type="button" (click)="editSelected()" [disabled]="!selectedRecord || currentResource.readOnly">Modificar</button><button type="button" (click)="deleteSelected()" [disabled]="!selectedRecord || currentResource.readOnly">Eliminar</button><button type="button" (click)="exportCsv()">Exportar CSV</button></div>
   </ng-template>
-  @if (formOpen() && !inlineAsset) {
+  @if (formOpen() && !inlineAsset && !inlineAuxiliary) {
     <div class="form-backdrop">
       <section class="form-window" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
         <header>

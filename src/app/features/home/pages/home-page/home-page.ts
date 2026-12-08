@@ -235,7 +235,7 @@ export class HomePage {
   }
   protected assetOptions(resource:string):Row[]{
     const rows=this.assetCatalogs()[resource]??[];
-    if(resource==='auxiliares')return this.assetValue('grupoId')?rows.filter(r=>String(r['grupoId'])===this.assetValue('grupoId')):[];
+    if(resource==='auxiliares')return this.assetValue('grupoId')?rows.filter(r=>String(r['grupoId'])===this.assetValue('grupoId')).sort((a,b)=>String(a['codigo']??'').localeCompare(String(b['codigo']??''),'es',{numeric:true})):[];
     if(resource==='responsables')return this.assetValue('oficinaId')?rows.filter(r=>String(r['oficinaId'])===this.assetValue('oficinaId')&&r['estado']!=='INACTIVO'):[];
     if(resource==='oficinas')return rows.filter(r=>r['estado']!=='INACTIVO'&&(!this.assetValue('unidadId')||!r['unidadId']||String(r['unidadId'])===this.assetValue('unidadId')));
     return rows;
@@ -375,22 +375,27 @@ export class HomePage {
     if (!editing) { this.newRecord(); return; }
     if (!row) return;
     const values: Row = {};
-    for (const field of this.currentResource.fields) values[field.key] = row[field.key] ?? '';
+    for (const field of this.currentResource.fields) values[field.key] = row[field.key] ?? (field.type==='checkbox'?false:'');
     this.formValues.set(values);
     this.editingId.set(this.getId(row));
     this.formOpen.set(true);
   }
+  protected get inlineAuxiliary():boolean{return this.moduleKey()==='grupos'&&this.activeResource()==='auxiliares'&&this.formOpen();}
+  protected get auxiliaryGridRows():Row[]{return this.inlineAuxiliary&&this.editingId()===null?[...this.displayRows,{id:'__new_auxiliary__'}]:this.displayRows;}
+  protected auxiliaryIsEditing(row:Row):boolean{return this.inlineAuxiliary&&(this.editingId()===this.getId(row)||(this.editingId()===null&&row['id']==='__new_auxiliary__'));}
   protected get displayRows(): Row[] {
     const key = this.activeResource();
-    if (key === 'auxiliares' && this.catalogId()) return this.visibleRows().filter(row => String(row['grupoId']) === this.catalogId());
+    if (key === 'auxiliares' && this.moduleKey()==='grupos') return this.catalogId()?this.visibleRows().filter(row => String(row['grupoId']) === this.catalogId()).sort((a,b)=>String(a['codigo']??'').localeCompare(String(b['codigo']??''),'es',{numeric:true})):[];
     if (key === 'responsables' && this.catalogId()) return this.visibleRows().filter(row => String(row['oficinaId']) === this.catalogId());
     return this.visibleRows();
   }
   protected newAuxiliary(): void {
     if(!this.catalogId()){this.errorMessage.set('Primero cree o seleccione un grupo contable.');return;}
-    this.selectResource('auxiliares');
+    const nextCode=1+Math.max(0,...this.displayRows.map(r=>Number(r['codigo'])).filter(Number.isFinite));
+    if(this.activeResource()!=='auxiliares')this.selectResource('auxiliares');
     this.newRecord();
-    this.setField('grupoId', this.catalogId() ? Number(this.catalogId()) : '');
+    this.setField('grupoId',Number(this.catalogId()));
+    this.setField('codigo',String(nextCode));
   }
   protected newResponsible(): void {
     if(!this.catalogId()){this.errorMessage.set('Primero cree o seleccione una oficina.');return;}
@@ -599,7 +604,7 @@ export class HomePage {
   }
 
   protected newRecord(): void {
-    if (this.currentResource.readOnly || this.saving()) return;
+    if (this.currentResource.readOnly || this.saving() || this.loading()) return;
     const initial: Row = {};
     for (const field of this.currentResource.fields) initial[field.key] = field.type === 'checkbox' ? false : '';
     if(this.activeResource()==='activos-fijos'){initial['unidadId']=this.session()?.unidad?.codigo ?? '';initial['fechaAdquisicion']=this.todayString();initial['valorAdquisicion']=0;initial['depAcuInicial']=0;}
@@ -614,7 +619,7 @@ export class HomePage {
 
   protected editSelected(): void {
     const row = this.selectedRecord;
-    if (!row || this.currentResource.readOnly) {this.errorMessage.set('Seleccione un registro que pueda modificar.');return;}
+    if (!row || this.currentResource.readOnly || this.saving() || this.formOpen()) {if(!this.formOpen())this.errorMessage.set('Seleccione un registro que pueda modificar.');return;}
     const values: Row = {};
     for (const field of this.currentResource.fields) {
       values[field.key] = field.key === 'psw' ? '' : (row[field.key] ?? (field.type === 'checkbox' ? false : ''));
