@@ -153,4 +153,11 @@ class CrudIntegrationTest {
   mvc.perform(get("/api/reportes/activos").param("activoId","19").param("desde","2026").param("hasta","2026")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
   mvc.perform(get("/api/reportes/activos").param("desde","2026").param("hasta","2024")).andExpect(status().isBadRequest());
  }
+ @Test void unidadesDeReferenciaYSeleccion() throws Exception {
+  for(String unit:java.util.List.of("RRHH","UEEA","UETF","pos","RR","HH"))
+   mvc.perform(get("/api/unidades-admin/0~"+unit+"/seleccionar")).andExpect(status().isOk()).andExpect(jsonPath("$.UNIDAD").value(unit));
+  mvc.perform(get("/api/unidades-admin/0~HH")).andExpect(status().isOk()).andExpect(jsonPath("$.DESCRIP").value("AGUA DE CASTILLA")).andExpect(jsonPath("$.CIUDAD").value("PORCO"));
+  String t=token();
+  mvc.perform(delete("/api/unidades-admin/0~UEEA").header("Authorization","Bearer "+t)).andExpect(status().isConflict());
+ }
 }

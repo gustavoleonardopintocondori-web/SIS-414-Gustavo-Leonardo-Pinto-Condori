@@ -300,3 +300,8 @@ INSERT INTO demo_records VALUES ('activos-fijos',17,'{"codigo":"DEMO-AF-017","de
 INSERT INTO demo_records VALUES ('activos-fijos',18,'{"codigo":"DEMO-AF-018","descripcion":"CENTRÍFUGA LABORATORIO (DEMO)","valorAdquisicion":6100,"fechaAdquisicion":"2026-03-15","unidadId":"UEEA","grupoId":4,"auxiliarId":28,"oficinaId":10,"responsableId":73,"cargo":"JEFE DE LABORATORIO","estadoId":1,"organismoId":1,"depAcuInicial":0,"aprobado":false,"observaciones":"Registro ficticio de práctica"}');
 INSERT INTO demo_records VALUES ('activos-fijos',19,'{"codigo":"DEMO-AF-019","descripcion":"AUTOMÓVIL DE PRÁCTICA (DEMO)","valorAdquisicion":68000,"fechaAdquisicion":"2024-03-15","unidadId":"UEEA","grupoId":8,"auxiliarId":8,"oficinaId":2,"responsableId":9,"cargo":"DIRECTOR","estadoId":1,"organismoId":1,"depAcuInicial":0,"aprobado":false,"observaciones":"Registro ficticio de práctica"}');
 INSERT INTO demo_records VALUES ('activos-fijos',20,'{"codigo":"DEMO-AF-020","descripcion":"AULA DE PRÁCTICA (DEMO)","valorAdquisicion":25000,"fechaAdquisicion":"2025-03-15","unidadId":"ADM","grupoId":1,"auxiliarId":18,"oficinaId":null,"responsableId":null,"cargo":"","estadoId":1,"organismoId":1,"depAcuInicial":0,"aprobado":false,"observaciones":"Registro ficticio de práctica"}');
+
+-- Unidades de práctica transcritas de las capturas. Se conservan las unidades anteriores.
+INSERT INTO unidadadmin VALUES ('0','RRHH','POTOSI','RECURSOS HUMANOS',1);
+INSERT INTO unidadadmin VALUES ('0','RR','POTOSI','OROS',1);
+INSERT INTO unidadadmin VALUES ('0','HH','AGUA DE CASTILLA','PORCO',1);
