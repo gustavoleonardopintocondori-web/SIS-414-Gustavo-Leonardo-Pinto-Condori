@@ -23,7 +23,7 @@ class SwaggerExamples {
   ejemplos.put("/api/oficinas",mapper.readTree("{\"codigo\":\"O01\",\"nombre\":\"Oficina demo\",\"unidadId\":\"DEMO~ADM\"}"));
   ejemplos.put("/api/responsables",mapper.readTree("{\"codigo\":\"R01\",\"nombre\":\"Responsable demo\"}"));
   ejemplos.put("/api/grupos-contables",mapper.readTree("{\"codigo\":\"GC01\",\"descripcion\":\"Equipos\",\"vidaUtil\":4}"));
-  ejemplos.put("/api/auxiliares",mapper.readTree("{\"codigo\":\"A01\",\"descripcion\":\"Auxiliar demo\",\"grupoId\":1}"));
+  ejemplos.put("/api/auxiliares",mapper.readTree("{\"descripcion\":\"Auxiliar demo\",\"grupoId\":1}"));
   ejemplos.put("/api/unidades-admin",mapper.readTree("{\"ENTIDAD\":\"DEMO\",\"UNIDAD\":\"U02\",\"DESCRIP\":\"Unidad de prueba\",\"CIUDAD\":\"Potosi\",\"ESTADOUNI\":1}"));
   ejemplos.put("/api/auth/login",mapper.readTree("{\"usuario\":\"demo\",\"password\":\"demo\"}"));
   ejemplos.put("/api/respaldos",mapper.readTree("{\"nombre\":\"Respaldo de prueba\"}"));

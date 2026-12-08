@@ -52,7 +52,7 @@ class CrudIntegrationTest {
   assertFalse(t.isBlank());
   crud("activos-fijos",Map.of("codigo","QA01","descripcion","Activo QA","valorAdquisicion",123,"grupoId",1),"descripcion","Activo editado",t);
   crud("grupos-contables",Map.of("codigo","QA02","descripcion","Grupo QA","vidaUtil",5,"depreciar",true),"descripcion","Grupo editado",t);
-  crud("auxiliares",Map.of("codigo","QA03","descripcion","Auxiliar QA","grupoId",1),"descripcion","Auxiliar editado",t);
+  crud("auxiliares",Map.of("descripcion","Auxiliar QA","grupoId",1),"descripcion","Auxiliar editado",t);
   crud("oficinas",Map.of("codigo","QA04","nombre","Oficina QA","estado","ACTIVO"),"estado","INACTIVO",t);
   crud("responsables",Map.of("codigo","QA05","nombre","Responsable QA","cargo","Prueba"),"cargo","Cargo editado",t);
   crud("unidades-admin",Map.of("ENTIDAD","QA01","UNIDAD","QA001","DESCRIP","Unidad QA","CIUDAD","La Paz","ESTADOUNI",1),"DESCRIP","Unidad editada",t);
@@ -199,5 +199,18 @@ class CrudIntegrationTest {
   mvc.perform(delete("/api/respaldos/"+id).header("Authorization","Bearer "+t)).andExpect(status().isNoContent());
   mvc.perform(put("/api/localizacion-bd/1").header("Authorization","Bearer "+t).contentType(MediaType.APPLICATION_JSON).content("{\"directorio\":\"QA/directorio\"}")).andExpect(status().isOk()).andExpect(jsonPath("$.directorio").value("QA/directorio"));
   mvc.perform(get("/api/localizacion-bd/1")).andExpect(status().isOk()).andExpect(jsonPath("$.directorio").value("QA/directorio"));
+ }
+ @Test void auxiliarCodigoAutomaticoEInmutable() throws Exception {
+  String t=token();
+  var first=create("auxiliares",Map.of("descripcion","QA auxiliar automático","grupoId",9,"codigo","999"),t);
+  var second=create("auxiliares",Map.of("descripcion","QA auxiliar siguiente","grupoId",9),t);
+  assertEquals("4",first.path("codigo").asText());
+  assertEquals("5",second.path("codigo").asText());
+  String path="/api/auxiliares/"+first.path("id").asText();
+  mvc.perform(put(path).header("Authorization","Bearer "+t).contentType(MediaType.APPLICATION_JSON).content("{\"codigo\":\"999\",\"descripcion\":\"QA editado\",\"grupoId\":9}")).andExpect(status().isBadRequest());
+  mvc.perform(put(path).header("Authorization","Bearer "+t).contentType(MediaType.APPLICATION_JSON).content("{\"descripcion\":\"QA editado\",\"grupoId\":9}")).andExpect(status().isOk()).andExpect(jsonPath("$.codigo").value("4"));
+  mvc.perform(post("/api/auxiliares").header("Authorization","Bearer "+t).contentType(MediaType.APPLICATION_JSON).content("{\"descripcion\":\"qa editado\",\"grupoId\":9}")).andExpect(status().isConflict());
+  mvc.perform(delete(path).header("Authorization","Bearer "+t)).andExpect(status().isNoContent());
+  mvc.perform(delete("/api/auxiliares/"+second.path("id").asText()).header("Authorization","Bearer "+t)).andExpect(status().isNoContent());
  }
 }
