@@ -169,14 +169,14 @@ class CrudIntegrationTest {
  }
  @Test void catalogosIndividualesEnSwaggerYCrud() throws Exception {
   String t=token();
-  crud("configuraciones",mapper.readValue("[\"entidad\",\"unidad\",\"usuario\"]",new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>(){}),"0","QA actualizado",t);
-  crud("cuentas-partidas",mapper.readValue("[\"codCont\",\"partida\",\"gestion\"]",new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>(){}),"0","QA actualizado",t);
-  crud("data",mapper.readValue("[\"data\"]",new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>(){}),"0","QA actualizado",t);
-  crud("departamentos",mapper.readValue("[\"codigo\"]",new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>(){}),"0","QA actualizado",t);
-  crud("estructuras-entidad",mapper.readValue("[\"gestion\",\"sectorEnt\",\"subsecEnt\",\"areaEnt\",\"subareaEnt\",\"nivelInst\"]",new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>(){}),"0","QA actualizado",t);
-  crud("objetos-gasto",mapper.readValue("[\"gestion\",\"partida\"]",new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>(){}),"0","QA actualizado",t);
-  crud("reportes",mapper.readValue("[\"reportName\",\"modType\"]",new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>(){}),"0","QA actualizado",t);
-  crud("usuarios",mapper.readValue("[\"usuario\"]",new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>(){}),"0","QA actualizado",t);
+  crud("configuraciones",mapper.readValue("{\"entidad\":\"QA\",\"unidad\":\"QA\",\"usuario\":\"qa\",\"descEnt\":\"Entidad QA\"}",new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>(){}),"descEnt","QA actualizado",t);
+  crud("cuentas-partidas",mapper.readValue("{\"codCont\":99,\"partida\":\"QA01\",\"gestion\":2026}",new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>(){}),"partida","QA actualizado",t);
+  crud("data",mapper.readValue("{\"data\":\"Dato QA\"}",new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>(){}),"data","QA actualizado",t);
+  crud("departamentos",mapper.readValue("{\"codigo\":99,\"descripcion\":\"Departamento QA\",\"sigla\":\"QA\"}",new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>(){}),"descripcion","QA actualizado",t);
+  crud("estructuras-entidad",mapper.readValue("{\"gestion\":2026,\"sectorEnt\":99,\"subsecEnt\":1,\"areaEnt\":1,\"subareaEnt\":1,\"nivelInst\":1,\"desEstruc\":\"Estructura QA\"}",new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>(){}),"desEstruc","QA actualizado",t);
+  crud("objetos-gasto",mapper.readValue("{\"gestion\":2026,\"partida\":\"QA01\",\"descrip\":\"Objeto QA\"}",new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>(){}),"descrip","QA actualizado",t);
+  crud("reportes",mapper.readValue("{\"reportName\":\"Reporte QA exclusivo\",\"modType\":\"activos\",\"notes\":\"Prueba\"}",new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>(){}),"notes","QA actualizado",t);
+  crud("usuarios",mapper.readValue("{\"usuario\":\"qa-exclusivo\",\"completo\":\"Usuario QA\",\"tipo\":false}",new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>(){}),"completo","QA actualizado",t);
   var spec=mapper.readTree(mvc.perform(get("/v3/api-docs")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
   for(String r:java.util.List.of("configuraciones","cuentas-partidas","data","departamentos","estructuras-entidad","objetos-gasto","reportes","usuarios","generar-reportes")){
    var paths=spec.path("paths");assertTrue(paths.path("/api/"+r).has("post"),r);assertTrue(paths.path("/api/"+r+"/{id}").has("put"),r);
@@ -188,5 +188,16 @@ class CrudIntegrationTest {
   var row=create("departamentos",d,t);
   mvc.perform(post("/api/departamentos").header("Authorization","Bearer "+t).contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(d))).andExpect(status().isConflict());
   mvc.perform(delete("/api/departamentos/"+row.path("id").asText()).header("Authorization","Bearer "+t)).andExpect(status().isNoContent());
+ }
+ @Test void reportesRespaldosYLocalizacion() throws Exception {
+  String t=token();
+  mvc.perform(get("/api/reportes")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(8));
+  mvc.perform(get("/api/respaldos/1")).andExpect(status().isOk()).andExpect(jsonPath("$.datos.activos-fijos.length()").value(20)).andExpect(jsonPath("$.usuario").value("SISTEMA"));
+  var backup=create("respaldos",Map.of("nombre","QA respaldo","usuario","admin"),t);
+  String id=backup.path("id").asText();
+  mvc.perform(post("/api/respaldos/"+id+"/copiar-a").header("Authorization","Bearer "+t)).andExpect(status().isOk()).andExpect(jsonPath("$.datos.reportes.length()").value(8));
+  mvc.perform(delete("/api/respaldos/"+id).header("Authorization","Bearer "+t)).andExpect(status().isNoContent());
+  mvc.perform(put("/api/localizacion-bd/1").header("Authorization","Bearer "+t).contentType(MediaType.APPLICATION_JSON).content("{\"directorio\":\"QA/directorio\"}")).andExpect(status().isOk()).andExpect(jsonPath("$.directorio").value("QA/directorio"));
+  mvc.perform(get("/api/localizacion-bd/1")).andExpect(status().isOk()).andExpect(jsonPath("$.directorio").value("QA/directorio"));
  }
 }

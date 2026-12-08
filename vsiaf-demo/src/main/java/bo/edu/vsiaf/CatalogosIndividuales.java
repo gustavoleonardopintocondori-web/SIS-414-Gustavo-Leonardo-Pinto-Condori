@@ -133,8 +133,20 @@ class UsuariosCatalogController {
 }
 @RestController @RequestMapping("/api/localizacion-bd") @Tag(name="Localización BD")
 class LocalizacionCatalogController {
- @GetMapping @Operation(summary="Consultar conexión actual (solo lectura)") public List<Map<String,Object>> listar(){return List.of(Map.of("id",1,"motor","H2 (demostración)","estado","CONECTADO","persistencia","Temporal en memoria","url","vsiaf-api-l7ws.onrender.com"));}
+ private final Store store;
+ LocalizacionCatalogController(Store store){this.store=store;}
+ public record Directorio(@NotBlank @Size(max=250) String directorio){}
+ @GetMapping @Operation(summary="Consultar conexión actual y directorio de referencia") public List<Map<String,Object>> listar(){
+  var preferences=store.list("localizacion-bd");
+  String path=preferences.isEmpty()?"C:\\vsiaf\\":Objects.toString(preferences.get(0).get("directorio"),"");
+  return List.of(Map.of("id",1,"motor","H2 (demostración)","estado","CONECTADO","persistencia","Temporal en memoria","url","vsiaf-api-l7ws.onrender.com","directorio",path,"modo","Directorio de referencia; no cambia la conexión real"));
+ }
  @GetMapping("/{id}") @Operation(summary="Consultar conexión por ID") public Map<String,Object> obtener(@PathVariable("id") long id){if(id!=1)throw new ResponseStatusException(HttpStatus.NOT_FOUND);return listar().get(0);}
+ @PutMapping("/1") @SecurityRequirement(name="demoBearer") @Operation(summary="Guardar directorio de referencia compartido") public synchronized Map<String,Object> guardar(@Valid @RequestBody Directorio d){
+  var current=store.list("localizacion-bd");var data=Map.of("directorio",d.directorio().trim());
+  if(current.isEmpty())store.create("localizacion-bd",data);else store.update("localizacion-bd",((Number)current.get(0).get("id")).longValue(),data);
+  return obtener(1);
+ }
 }
 @RestController @RequestMapping("/api/generar-reportes") @Tag(name="Generar reportes")
 class GenerarReportesCatalogController {

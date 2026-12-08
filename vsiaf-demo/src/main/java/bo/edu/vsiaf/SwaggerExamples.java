@@ -27,14 +27,14 @@ class SwaggerExamples {
   ejemplos.put("/api/unidades-admin",mapper.readTree("{\"ENTIDAD\":\"DEMO\",\"UNIDAD\":\"U02\",\"DESCRIP\":\"Unidad de prueba\",\"CIUDAD\":\"Potosi\",\"ESTADOUNI\":1}"));
   ejemplos.put("/api/auth/login",mapper.readTree("{\"usuario\":\"demo\",\"password\":\"demo\"}"));
   ejemplos.put("/api/respaldos",mapper.readTree("{\"nombre\":\"Respaldo de prueba\"}"));
-  ejemplos.put("/api/configuraciones",mapper.readTree("[\"entidad\",\"unidad\",\"usuario\"]"));
-  ejemplos.put("/api/cuentas-partidas",mapper.readTree("[\"codCont\",\"partida\",\"gestion\"]"));
-  ejemplos.put("/api/data",mapper.readTree("[\"data\"]"));
-  ejemplos.put("/api/departamentos",mapper.readTree("[\"codigo\"]"));
-  ejemplos.put("/api/estructuras-entidad",mapper.readTree("[\"gestion\",\"sectorEnt\",\"subsecEnt\",\"areaEnt\",\"subareaEnt\",\"nivelInst\"]"));
-  ejemplos.put("/api/objetos-gasto",mapper.readTree("[\"gestion\",\"partida\"]"));
-  ejemplos.put("/api/reportes",mapper.readTree("[\"reportName\",\"modType\"]"));
-  ejemplos.put("/api/usuarios",mapper.readTree("[\"usuario\"]"));
+  ejemplos.put("/api/configuraciones",mapper.readTree("{\"entidad\":\"QA\",\"unidad\":\"QA\",\"usuario\":\"qa\",\"descEnt\":\"Entidad QA\"}"));
+  ejemplos.put("/api/cuentas-partidas",mapper.readTree("{\"codCont\":99,\"partida\":\"QA01\",\"gestion\":2026}"));
+  ejemplos.put("/api/data",mapper.readTree("{\"data\":\"Dato QA\"}"));
+  ejemplos.put("/api/departamentos",mapper.readTree("{\"codigo\":99,\"descripcion\":\"Departamento QA\",\"sigla\":\"QA\"}"));
+  ejemplos.put("/api/estructuras-entidad",mapper.readTree("{\"gestion\":2026,\"sectorEnt\":99,\"subsecEnt\":1,\"areaEnt\":1,\"subareaEnt\":1,\"nivelInst\":1,\"desEstruc\":\"Estructura QA\"}"));
+  ejemplos.put("/api/objetos-gasto",mapper.readTree("{\"gestion\":2026,\"partida\":\"QA01\",\"descrip\":\"Objeto QA\"}"));
+  ejemplos.put("/api/reportes",mapper.readTree("{\"reportName\":\"Reporte QA exclusivo\",\"modType\":\"activos\",\"notes\":\"Prueba\"}"));
+  ejemplos.put("/api/usuarios",mapper.readTree("{\"usuario\":\"qa-exclusivo\",\"completo\":\"Usuario QA\",\"tipo\":false}"));
   ejemplos.put("/api/generar-reportes",mapper.readTree("{\"recurso\":\"activos-fijos\",\"titulo\":\"Reporte de prueba\",\"filtros\":{\"unidadId\":\"UEEA\"}}"));
   return api->api.getPaths().forEach((ruta,item)->{
    String base=ruta.replace("/{id}","");

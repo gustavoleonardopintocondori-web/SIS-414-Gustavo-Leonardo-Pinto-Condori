@@ -305,3 +305,13 @@ INSERT INTO demo_records VALUES ('activos-fijos',20,'{"codigo":"DEMO-AF-020","de
 INSERT INTO unidadadmin VALUES ('0','RRHH','POTOSI','RECURSOS HUMANOS',1);
 INSERT INTO unidadadmin VALUES ('0','RR','POTOSI','OROS',1);
 INSERT INTO unidadadmin VALUES ('0','HH','AGUA DE CASTILLA','PORCO',1);
+
+-- Definiciones de reportes de práctica, sin fórmulas oficiales.
+INSERT INTO demo_records VALUES ('reportes',1,'{"reportName":"Inventario general de activos","modType":"activos","contents":"/api/reportes/activos","notes":"Todos los bienes registrados"}');
+INSERT INTO demo_records VALUES ('reportes',2,'{"reportName":"Activos por grupo contable","modType":"activos","contents":"/api/reportes/activos","notes":"Clasificación contable"}');
+INSERT INTO demo_records VALUES ('reportes',3,'{"reportName":"Activos por auxiliar","modType":"activos","contents":"/api/reportes/activos","notes":"Clasificación auxiliar"}');
+INSERT INTO demo_records VALUES ('reportes',4,'{"reportName":"Activos por oficina","modType":"activos","contents":"/api/reportes/activos","notes":"Ubicación de los bienes"}');
+INSERT INTO demo_records VALUES ('reportes',5,'{"reportName":"Activos por responsable","modType":"activos","contents":"/api/reportes/activos","notes":"Custodia de bienes"}');
+INSERT INTO demo_records VALUES ('reportes',6,'{"reportName":"Activos por unidad administrativa","modType":"activos","contents":"/api/reportes/activos","notes":"Inventario por unidad"}');
+INSERT INTO demo_records VALUES ('reportes',7,'{"reportName":"Incorporaciones por gestión","modType":"activos","contents":"/api/reportes/activos","notes":"Rango de años de incorporación"}');
+INSERT INTO demo_records VALUES ('reportes',8,'{"reportName":"Costo inicial de activos","modType":"activos","contents":"/api/reportes/activos","notes":"Detalle y total de costos iniciales"}');
