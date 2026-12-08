@@ -167,4 +167,26 @@ class CrudIntegrationTest {
   }
   mvc.perform(post("/api/activos-fijos").header("Authorization","Bearer "+t).contentType(MediaType.APPLICATION_JSON).content("{\"codigo\":\"QA-AVISO\",\"descripcion\":\"\"}")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.mensaje").value("El activo debe tener necesariamente una descripción."));
  }
+ @Test void catalogosIndividualesEnSwaggerYCrud() throws Exception {
+  String t=token();
+  crud("configuraciones",mapper.readValue("[\"entidad\",\"unidad\",\"usuario\"]",new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>(){}),"0","QA actualizado",t);
+  crud("cuentas-partidas",mapper.readValue("[\"codCont\",\"partida\",\"gestion\"]",new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>(){}),"0","QA actualizado",t);
+  crud("data",mapper.readValue("[\"data\"]",new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>(){}),"0","QA actualizado",t);
+  crud("departamentos",mapper.readValue("[\"codigo\"]",new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>(){}),"0","QA actualizado",t);
+  crud("estructuras-entidad",mapper.readValue("[\"gestion\",\"sectorEnt\",\"subsecEnt\",\"areaEnt\",\"subareaEnt\",\"nivelInst\"]",new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>(){}),"0","QA actualizado",t);
+  crud("objetos-gasto",mapper.readValue("[\"gestion\",\"partida\"]",new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>(){}),"0","QA actualizado",t);
+  crud("reportes",mapper.readValue("[\"reportName\",\"modType\"]",new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>(){}),"0","QA actualizado",t);
+  crud("usuarios",mapper.readValue("[\"usuario\"]",new com.fasterxml.jackson.core.type.TypeReference<Map<String,Object>>(){}),"0","QA actualizado",t);
+  var spec=mapper.readTree(mvc.perform(get("/v3/api-docs")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+  for(String r:java.util.List.of("configuraciones","cuentas-partidas","data","departamentos","estructuras-entidad","objetos-gasto","reportes","usuarios","generar-reportes")){
+   var paths=spec.path("paths");assertTrue(paths.path("/api/"+r).has("post"),r);assertTrue(paths.path("/api/"+r+"/{id}").has("put"),r);
+  }
+  var report=create("generar-reportes",Map.of("recurso","activos-fijos","titulo","QA informe","filtros",Map.of("unidadId","UEEA")),t);
+  assertEquals(19,report.path("registros").asInt());
+  mvc.perform(delete("/api/generar-reportes/"+report.path("id").asText()).header("Authorization","Bearer "+t)).andExpect(status().isNoContent());
+  var d=Map.<String,Object>of("codigo",99,"descripcion","Departamento QA");
+  var row=create("departamentos",d,t);
+  mvc.perform(post("/api/departamentos").header("Authorization","Bearer "+t).contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(d))).andExpect(status().isConflict());
+  mvc.perform(delete("/api/departamentos/"+row.path("id").asText()).header("Authorization","Bearer "+t)).andExpect(status().isNoContent());
+ }
 }

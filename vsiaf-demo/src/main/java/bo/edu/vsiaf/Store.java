@@ -17,6 +17,11 @@ class Store {
  String encode(Object value){try{return mapper.writeValueAsString(value);}catch(Exception e){throw new IllegalArgumentException("Datos invalidos");}}
  List<Map<String,Object>> list(String r){return jdbc.query("SELECT id,contenido FROM demo_records WHERE recurso=? ORDER BY id",(rs,n)->decode(rs.getLong(1),rs.getString(2)),r);}
  Map<String,Object> find(String r,long id){return jdbc.query("SELECT id,contenido FROM demo_records WHERE recurso=? AND id=?",(rs,n)->decode(rs.getLong(1),rs.getString(2)),r,id).stream().findFirst().orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Registro inexistente"));}
+ private void checkUnique(String r,Long id,Map<String,Object> data,List<String> keys){
+  if(list(r).stream().anyMatch(row->!Objects.equals(id,((Number)row.get("id")).longValue())&&keys.stream().allMatch(k->Objects.toString(row.get(k),"").trim().equalsIgnoreCase(Objects.toString(data.get(k),"").trim()))))throw new ResponseStatusException(HttpStatus.CONFLICT,"Ya existe un registro con la misma clave.");
+ }
+ synchronized Map<String,Object> createUnique(String r,Map<String,Object> data,List<String> keys){checkUnique(r,null,data,keys);return create(r,data);}
+ synchronized Map<String,Object> updateUnique(String r,long id,Map<String,Object> data,List<String> keys){checkUnique(r,id,data,keys);return update(r,id,data);}
  synchronized Map<String,Object> create(String r,Object data){
   if(list(r).size()>=500)throw new ResponseStatusException(HttpStatus.CONFLICT,"Limite de 500 registros por modulo demo");
   long id=Objects.requireNonNull(jdbc.queryForObject("SELECT COALESCE(MAX(id),0)+1 FROM demo_records WHERE recurso=?",Long.class,r));
@@ -33,6 +38,7 @@ class Store {
    throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Seleccione una unidad administrativa activa y no ambigua.");
   String origen=Objects.toString(asset.get("unidadId"),"");
   if(origen.equals(destino))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"El activo ya pertenece a esa unidad.");
+  if(list("activos-fijos").stream().anyMatch(row->((Number)row.get("id")).longValue()!=id&&destino.equalsIgnoreCase(Objects.toString(row.get("unidadId"),""))&&Objects.toString(asset.get("codigo"),"").trim().equalsIgnoreCase(Objects.toString(row.get("codigo"),"").trim())))throw new ResponseStatusException(HttpStatus.CONFLICT,"Ya existe un activo con ese código en la unidad destino.");
   Map<String,Object> movement=new LinkedHashMap<>();
   movement.put("activoId",id);movement.put("unidadOrigen",origen);movement.put("unidadDestino",destino);movement.put("fecha",fecha);movement.put("motivo",motivo);
   create("transferencias",movement);

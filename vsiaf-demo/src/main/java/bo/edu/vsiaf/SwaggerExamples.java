@@ -27,6 +27,15 @@ class SwaggerExamples {
   ejemplos.put("/api/unidades-admin",mapper.readTree("{\"ENTIDAD\":\"DEMO\",\"UNIDAD\":\"U02\",\"DESCRIP\":\"Unidad de prueba\",\"CIUDAD\":\"Potosi\",\"ESTADOUNI\":1}"));
   ejemplos.put("/api/auth/login",mapper.readTree("{\"usuario\":\"demo\",\"password\":\"demo\"}"));
   ejemplos.put("/api/respaldos",mapper.readTree("{\"nombre\":\"Respaldo de prueba\"}"));
+  ejemplos.put("/api/configuraciones",mapper.readTree("[\"entidad\",\"unidad\",\"usuario\"]"));
+  ejemplos.put("/api/cuentas-partidas",mapper.readTree("[\"codCont\",\"partida\",\"gestion\"]"));
+  ejemplos.put("/api/data",mapper.readTree("[\"data\"]"));
+  ejemplos.put("/api/departamentos",mapper.readTree("[\"codigo\"]"));
+  ejemplos.put("/api/estructuras-entidad",mapper.readTree("[\"gestion\",\"sectorEnt\",\"subsecEnt\",\"areaEnt\",\"subareaEnt\",\"nivelInst\"]"));
+  ejemplos.put("/api/objetos-gasto",mapper.readTree("[\"gestion\",\"partida\"]"));
+  ejemplos.put("/api/reportes",mapper.readTree("[\"reportName\",\"modType\"]"));
+  ejemplos.put("/api/usuarios",mapper.readTree("[\"usuario\"]"));
+  ejemplos.put("/api/generar-reportes",mapper.readTree("{\"recurso\":\"activos-fijos\",\"titulo\":\"Reporte de prueba\",\"filtros\":{\"unidadId\":\"UEEA\"}}"));
   return api->api.getPaths().forEach((ruta,item)->{
    String base=ruta.replace("/{id}","");
    if(base.equals("/api/respaldos/respaldar"))base="/api/respaldos";
@@ -36,7 +45,7 @@ class SwaggerExamples {
     if(escritura)op.getResponses().addApiResponse("400",new ApiResponse().description("Datos inválidos o formato incorrecto"));
     if(escritura)op.getResponses().addApiResponse("401",new ApiResponse().description("Credenciales inválidas o sesión no autorizada"));
     if(ruta.contains("/{id}"))op.getResponses().addApiResponse("404",new ApiResponse().description("Registro no encontrado"));
-    if(ruta.startsWith("/api/unidades-admin")&&escritura)op.getResponses().addApiResponse("409",new ApiResponse().description("Conflicto de datos"));
+    if(escritura)op.getResponses().addApiResponse("409",new ApiResponse().description("Conflicto de datos"));
     if(ejemplo!=null&&op.getRequestBody()!=null&&op.getRequestBody().getContent()!=null){
      var media=op.getRequestBody().getContent().get("application/json");
      if(media!=null)media.setExample(mapper.convertValue(ejemplo,Object.class));
