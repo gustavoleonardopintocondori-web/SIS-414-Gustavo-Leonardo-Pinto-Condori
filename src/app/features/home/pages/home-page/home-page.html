@@ -163,8 +163,8 @@
       }
       @case ('unidad') {
         <div class="reference-banner">ADMINISTRACION UNIDAD ADMINISTRATIVA</div>
-        <div class="unit-content"><ng-container *ngTemplateOutlet="records"/>
-          <div class="classic-actions reference-buttons"><button type="button" (click)="newRecord()">Nuevo</button><button type="button" (click)="editSelected()" [disabled]="!selectedRecord">Editar</button><button type="button" (click)="deleteSelected()" [disabled]="!selectedRecord">Eliminar</button><button type="button" (click)="selectUnit()" [disabled]="!selectedRecord">Seleccionar</button><button type="button" (click)="closeModule()">Salir</button></div>
+        <div class="unit-content"><div class="table-wrap unit-grid"><table><thead><tr><th>UNIDAD</th><th>DESCRIPCION</th><th>CIUDAD</th></tr></thead><tbody>@for(row of visibleRows();track getId(row)){<tr [class.selected]="isSelected(row)" (click)="!formOpen() && selectRow(row)" (dblclick)="!formOpen() && editRow(row)"><td>{{row['UNIDAD']}}</td><td>{{row['DESCRIP']}}</td><td>{{row['CIUDAD']}}</td></tr>}@for(blank of fillerRows;track blank){<tr class="filler-row"><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>}</tbody></table></div>
+          <div class="classic-actions reference-buttons"><button type="button" (click)="newRecord()" [disabled]="formOpen() || saving()">Nuevo</button><button type="button" (click)="editSelected()" [disabled]="!selectedRecord || formOpen() || saving()">Editar</button><button type="button" (click)="deleteSelected()" [disabled]="!selectedRecord || formOpen() || saving()">Eliminar</button><button type="button" (click)="selectUnit()" [disabled]="!selectedRecord || formOpen() || saving()">Seleccionar</button><button type="button" (click)="closeModule()" [disabled]="saving()">Salir</button></div>
         </div>
       }
       @case ('localizacion') {
@@ -219,7 +219,16 @@
     <ng-container *ngTemplateOutlet="records"/>
     <div class="classic-actions"><button type="button" (click)="newRecord()" [disabled]="currentResource.readOnly">Nuevo</button><button type="button" (click)="editSelected()" [disabled]="!selectedRecord || currentResource.readOnly">Modificar</button><button type="button" (click)="deleteSelected()" [disabled]="!selectedRecord || currentResource.readOnly">Eliminar</button><button type="button" (click)="exportCsv()">Exportar CSV</button></div>
   </ng-template>
-  @if (formOpen() && !inlineAsset && !inlineAuxiliary && !inlineResponsible) {
+  @if (formOpen() && moduleKey()==='unidad') {
+    <div class="form-backdrop unit-editor-backdrop"><section class="unit-editor" role="dialog" aria-modal="true" aria-label="Unidad Administrativa">
+      <header>Unidad Administrativa</header><div class="reference-banner">UNIDAD ADMINISTRATIVA</div>
+      <form (ngSubmit)="save()" novalidate><fieldset>
+      <label>Unidad Administrativa:<input name="UNIDAD" maxlength="5" [readonly]="!!editingId()" [disabled]="saving() || !!successMessage()" [ngModel]="formValues()['UNIDAD']" (ngModelChange)="setField('UNIDAD',$event)"/></label>
+      <label>Ciudad:<input name="CIUDAD" maxlength="20" [disabled]="saving() || !!successMessage()" [ngModel]="formValues()['CIUDAD']" (ngModelChange)="setField('CIUDAD',$event)"/></label>
+      <label>Descripción:<textarea name="DESCRIP" maxlength="120" rows="3" [disabled]="saving() || !!successMessage()" [ngModel]="formValues()['DESCRIP']" (ngModelChange)="setField('DESCRIP',$event)"></textarea></label>
+      </fieldset><div class="classic-actions reference-buttons"><button type="submit" [disabled]="saving() || !!successMessage()">{{saving()?'Grabando...':'Grabar'}}</button><button type="button" (click)="requestCloseForm()" [disabled]="saving() || !!successMessage()">Salir</button></div></form>
+    </section></div>
+  } @else if (formOpen() && !inlineAsset && !inlineAuxiliary && !inlineResponsible) {
     <div class="form-backdrop">
       <section class="form-window" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
         <header>
@@ -287,10 +296,10 @@
       </section>
     </div>
   } @else if (errorMessage() || successMessage()) {
-    @if(moduleKey()==='activos' || moduleKey()==='grupos' || moduleKey()==='oficinas' || moduleKey()==='unidad' || moduleKey()==='reportes'){
+    @if(moduleKey()==='activos' || moduleKey()==='grupos' || moduleKey()==='oficinas' || moduleKey()==='reportes'){
       <div class="classic-top-notice" [class.notice-error]="!!errorMessage()" [attr.role]="errorMessage()?'alert':'status'"><span>{{errorMessage() || successMessage()}}</span><button type="button" aria-label="Cerrar aviso" (click)="acknowledgeMessage()">×</button></div>
     } @else {
-      <div class="dialog-layer"><section class="classic-dialog" role="alertdialog" aria-modal="true"><header>Microsoft Visual FoxPro</header><div class="dialog-content"><span class="dialog-symbol" [class.error-symbol]="errorMessage()">{{errorMessage()?'×':'i'}}</span><span>{{errorMessage() || successMessage()}}</span></div><footer><button type="button" (click)="acknowledgeMessage()">Aceptar</button></footer></section></div>
+      <div class="dialog-layer"><section class="classic-dialog" role="alertdialog" aria-modal="true"><header>{{moduleKey()==='unidad'?'VSIAF':'Microsoft Visual FoxPro'}}</header><div class="dialog-content"><span class="dialog-symbol" [class.error-symbol]="errorMessage()">{{errorMessage()?'×':'i'}}</span><span>{{errorMessage() || successMessage()}}</span></div><footer><button type="button" (click)="acknowledgeMessage()">Aceptar</button></footer></section></div>
     }
   }
 </section>

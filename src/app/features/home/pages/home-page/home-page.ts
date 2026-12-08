@@ -181,7 +181,7 @@ const RESOURCES: Record<string, ResourceDef> = {
     title: 'Unidades administrativas',
     endpoint: 'unidades-admin',
     columns: [c('UNIDAD', 'UNIDAD'), c('DESCRIP', 'DESCRIPCION'), c('CIUDAD', 'CIUDAD')],
-    fields: [f('ENTIDAD', 'Código de entidad (máx. 4)', 'text', true), f('UNIDAD', 'Código de unidad (máx. 5)', 'text', true), f('DESCRIP', 'Descripción (máx. 120)'), f('CIUDAD', 'Ciudad (máx. 20)'), f('ESTADOUNI', 'Estado (0 a 9)', 'number', true)],
+    fields: [f('ENTIDAD', 'Código de entidad (máx. 4)', 'text', true), f('UNIDAD', 'Código de unidad (máx. 5)', 'text', true), f('DESCRIP', 'Descripción', 'textarea', true), f('CIUDAD', 'Ciudad', 'text', true), f('ESTADOUNI', 'Estado (0 a 9)', 'number', true)],
   },
   'usuarios': {
     title: 'Usuarios del sistema',
@@ -403,7 +403,7 @@ export class HomePage {
     this.catalogRows.set([]); this.catalogId.set('');
     this.http.get<Row[]>(this.apiBase + '/' + key).subscribe({next: rows => {
       if ((key === 'grupos-contables' && this.moduleKey() !== 'grupos') || (key === 'oficinas' && this.moduleKey() !== 'oficinas')) return;
-      this.catalogRows.set(Array.isArray(rows) ? rows : []);
+      const unit=this.session()?.unidad?.codigo;this.catalogRows.set(Array.isArray(rows) ? (key==='oficinas'&&unit?rows.filter(r=>String(r['unidadId']??'')===unit):rows) : []);
       this.catalogId.set(this.catalogRows().some(row=>this.getId(row)===previous) ? previous : (this.catalogRows().length ? this.getId(this.catalogRows()[0]) : ''));
       this.selectedId.set(this.displayRows.length ? this.getId(this.displayRows[0]) : null);
     }, error: error => this.errorMessage.set(this.readError(error, 'No se pudo cargar el catálogo.'))});
@@ -464,7 +464,9 @@ export class HomePage {
   protected selectUnit(): void {
     const row = this.selectedRecord;
     if (!row || this.activeResource() !== 'unidades-admin') return;
-    this.ask('¿Desea seleccionar la unidad administrativa '+row['UNIDAD']+'?',()=>{this.auth.selectUnit(String(row['UNIDAD']), String(row['DESCRIP'] ?? ''), String(row['ENTIDAD']));this.notify('Unidad administrativa seleccionada correctamente.',()=>void this.router.navigateByUrl('/home'));});
+    if(this.saving()||this.formOpen())return;
+    this.dismissMessage();this.saving.set(true);
+    this.http.get<Row>(this.apiBase+'/unidades-admin/'+encodeURIComponent(this.getId(row))+'/seleccionar').pipe(finalize(()=>this.saving.set(false))).subscribe({next:unit=>{this.auth.selectUnit(String(unit['UNIDAD']),String(unit['DESCRIP']??''),String(unit['ENTIDAD']));this.notify('Unidad administrativa seleccionada correctamente.',()=>void this.router.navigateByUrl('/home'));},error:e=>this.errorMessage.set(this.readError(e,'No se pudo seleccionar la unidad.'))});
   }
 
   protected duplicateAsset(): void {
@@ -561,8 +563,9 @@ export class HomePage {
   protected readonly visibleRows = computed(() => {
     const query = this.searchText().trim().toLocaleLowerCase();
     const columns = this.currentResource.columns;
-    if (!query) return this.rows();
-    return this.rows().filter((row) =>
+    const unit=this.session()?.unidad?.codigo;const rows=this.activeResource()==='activos-fijos'&&unit?this.rows().filter(r=>String(r['unidadId']??'')===unit):this.rows();
+    if (!query) return rows;
+    return rows.filter((row) =>
       columns.some((column) => this.formatValue(row[column.key], column.key).toLocaleLowerCase().includes(query)),
     );
   });
@@ -667,7 +670,7 @@ export class HomePage {
     if(this.activeResource()==='activos-fijos'){initial['unidadId']=this.session()?.unidad?.codigo ?? '';initial['fechaAdquisicion']=this.todayString();initial['valorAdquisicion']=0;initial['depAcuInicial']=0;}
     if(['oficinas','responsables'].includes(this.activeResource()))initial['estado']='ACTIVO';
     if(this.activeResource()==='oficinas'){initial['unidadId']=this.session()?.unidad?.codigo??'';initial['codigo']=String(1+Math.max(0,...this.catalogRows().map(r=>Number(r['codigo'])).filter(Number.isFinite)));}
-    if (this.activeResource() === 'unidades-admin') { initial['ENTIDAD'] = this.session()?.entidad?.codigo ?? 'DEMO'; initial['ESTADOUNI'] = 1; }
+    if (this.activeResource() === 'unidades-admin') { initial['ENTIDAD'] = this.session()?.entidad?.codigo ?? '0'; initial['ESTADOUNI'] = 1; }
     this.formValues.set(initial);
     this.editingId.set(null);
     this.formOpen.set(true);
@@ -716,6 +719,7 @@ export class HomePage {
     const id = this.editingId();
     const key = this.activeResource();
     if(key==='activos-fijos'&&payload['valorAdquisicion']!=null&&Number(payload['valorAdquisicion'])<0){this.errorMessage.set('El costo inicial no puede ser negativo.');return;}
+    if(key==='unidades-admin'){this.dismissMessage();this.persistRecord(def,payload,id,key);return;}
     this.ask(id === null ? '¿Desea guardar los datos ingresados?' : '¿Desea guardar las modificaciones realizadas?',()=>this.persistRecord(def,payload,id,key));
   }
 
@@ -730,6 +734,12 @@ export class HomePage {
       : id === null ? this.http.post<Row>(url, payload) : this.http.put<Row>(url, payload);
     request.pipe(finalize(() => this.saving.set(false))).subscribe({
       next: (saved) => {
+        if(key==='unidades-admin'){
+          const unit=String(saved['UNIDAD']??payload['UNIDAD']);
+          if(this.session()?.unidad?.codigo===unit)this.auth.selectUnit(unit,String(saved['DESCRIP']??payload['DESCRIP']),String(saved['ENTIDAD']??payload['ENTIDAD']));
+          this.load(false,this.getId(saved));
+          this.notify(id===null?'Los datos fueron ingresados correctamente':'Los datos fueron modificados correctamente',()=>this.closeForm());return;
+        }
         this.closeForm();
         const message=isTransfer?'El activo fue transferido correctamente.':id===null?'Los datos fueron ingresados correctamente.':'Los datos fueron modificados correctamente.';
         if (key === 'grupos-contables') { this.selectResource('auxiliares');this.loadCatalog('grupos-contables',this.getId(saved)); }
@@ -747,6 +757,7 @@ export class HomePage {
     if (!row || this.currentResource.readOnly || this.saving()) return;
     const id = this.getId(row);
     const endpoint = this.currentResource.endpoint;
+    if(endpoint==='unidades-admin'&&String(row['UNIDAD'])===this.session()?.unidad?.codigo){this.errorMessage.set('No puede eliminar la unidad seleccionada. Seleccione otra unidad primero.');return;}
     this.ask(endpoint==='respaldos' ? '¿Está seguro de borrar el respaldo seleccionado?' : '¿Está seguro de eliminar el registro seleccionado?',()=>this.deleteRecord(endpoint,id));
   }
 
