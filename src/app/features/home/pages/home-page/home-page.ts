@@ -593,8 +593,9 @@ export class HomePage {
   }
 
   protected closeModule(): void {
-    if(this.saving())return;
-    this.ask(this.formOpen() || this.backupCreating() ? '¿Desea salir sin guardar los cambios?' : '¿Desea salir de esta ventana?', () => { this.closeForm(); this.backupCreating.set(false); void this.router.navigateByUrl('/home'); });
+    if(this.saving()||this.confirmation()||this.reportGenerating())return;
+    if(this.formOpen()||this.backupCreating()){this.dismissMessage();this.errorMessage.set('Guarde o cancele la operación antes de salir.');return;}
+    this.dismissMessage();this.assetSearch.set(false);this.closeForm();this.backupCreating.set(false);void this.router.navigateByUrl('/home');
   }
 
   protected get currentModule(): ModuleDef {
