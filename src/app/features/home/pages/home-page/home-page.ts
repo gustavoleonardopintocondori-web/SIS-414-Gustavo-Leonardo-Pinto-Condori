@@ -241,9 +241,18 @@ export class HomePage {
     if(resource==='oficinas')return rows.filter(r=>r['estado']!=='INACTIVO'&&(!this.assetValue('unidadId')||!r['unidadId']||String(r['unidadId'])===this.assetValue('unidadId')));
     return rows;
   }
-  protected isExampleAuxiliary(row:Row):boolean{return row['grupoId']!=null && /^DEMO-\d+$/.test(String(row['codigo']??''));}
-  protected assetOptionLabel(row:Row):string{return String(row['descripcion']??row['nombre']??row['codigo']??'')+(this.isExampleAuxiliary(row)?' (DEMO)':'');}
-  protected get hasExampleAuxiliaries():boolean{return this.displayRows.some(row=>this.isExampleAuxiliary(row));}
+  protected displayText(value:unknown,key=''):string {
+    const raw=String(value??'');
+    if(key==='ci'&&/^DEMO-\d+$/.test(raw))return String(Number(raw.slice(5))).padStart(7,'0');
+    if(key==='codigo'){
+      const asset=/^DEMO-AF-(\d+)$/i.exec(raw);if(asset)return asset[1];
+      const m=/^DEMO-(?:G|A|E|F)?(\d+)$/i.exec(raw);if(m)return String(Number(m[1]));
+    }
+    if(key==='ENTIDAD'&&raw==='DEMO')return '0';
+    return raw.replace(/\s*\(DEMO\)/gi,'').replace(/FINANCIADOR DE DEMOSTRACIÓN/gi,'FINANCIADOR DE PRÁCTICA');
+  }
+  protected displayCode(row:Row|null|undefined):string {return row?this.displayText(row['codigoReporte']??row['codigo']??row['UNIDAD'],'codigo'):'';}
+  protected assetOptionLabel(row:Row):string{return this.displayText(row['descripcion']??row['nombre']??row['codigo']??'');}
   protected assetGroup():Row|undefined{return (this.assetCatalogs()['grupos-contables']??[]).find(r=>this.getId(r)===this.assetValue('grupoId'));}
   protected assetGroupFlagKnown(key:string):boolean{return typeof this.assetGroup()?.[key]==='boolean';}
   protected assetMonth():string{const d=new Date(this.assetCalculationDate()+'T12:00:00');return Number.isNaN(d.getTime())?'':d.toLocaleDateString('es-BO',{month:'long'}).toUpperCase();}
@@ -289,8 +298,8 @@ export class HomePage {
     if(resource==='activos-fijos')rows=rows.filter(r=>['unidadId','grupoId','auxiliarId','oficinaId','responsableId'].every(k=>!f[k]||String(r[k]??'')===f[k]));
     return [...rows].sort((a,b)=>this.reportOptionName(a).localeCompare(this.reportOptionName(b),'es',{numeric:true}));
   }
-  protected reportOptionName(row:Row):string{return String(row['DESCRIP']??row['descripcion']??row['nombre']??row['codigo']??'');}
-  protected reportOptionCode(row:Row):string{return String(row['codigoReporte']??row['codigo']??row['UNIDAD']??'');}
+  protected reportOptionName(row:Row):string{return this.displayText(row['DESCRIP']??row['descripcion']??row['nombre']??row['codigo']??'');}
+  protected reportOptionCode(row:Row):string{return this.displayCode(row);}
   protected reportCode(key:string,resource:string):string{
     const id=this.reportFilters()[key];if(!id)return '0';
     const row=(this.reportCatalogs()[resource]??[]).find(r=>this.getId(r)===id);
@@ -298,7 +307,7 @@ export class HomePage {
   }
   protected get reportEntity():string{
     const unit=this.reportFilters()['unidadId'];const row=(this.reportCatalogs()['unidades-admin']??[]).find(r=>String(r['UNIDAD'])===unit);
-    return String(row?.['ENTIDAD']??this.session()?.entidad?.codigo??'0');
+    return this.displayText(row?.['ENTIDAD']??this.session()?.entidad?.codigo??'0','ENTIDAD');
   }
   protected reportFilter(key:string,value:string):void {
     if(this.reportGenerating())return;
@@ -344,7 +353,7 @@ export class HomePage {
   protected get reportTotal():number{return (this.reportResults()??[]).reduce((sum,row)=>sum+(Number(row['valorAdquisicion'])||0),0);}
   protected exportPreparedReport():void {
     const rows=this.reportResults(); if(!rows)return;
-    const lines=[['Código','Descripción','Unidad','Grupo','Auxiliar','Oficina','Responsable','Fecha de incorporación','Costo inicial'].map(c=>this.csvCell(c)).join(';'),...rows.map(row=>[row['codigo'],row['descripcion'],row['unidadId'],this.reportName('grupos-contables',row['grupoId']),this.reportName('auxiliares',row['auxiliarId']),this.reportName('oficinas',row['oficinaId']),this.reportName('responsables',row['responsableId']),row['fechaAdquisicion'],row['valorAdquisicion']].map(v=>this.csvCell(v)).join(';')),['TOTAL','','','','','','','',this.reportTotal].map(v=>this.csvCell(v)).join(';')];
+    const lines=[['Código','Descripción','Unidad','Grupo','Auxiliar','Oficina','Responsable','Fecha de incorporación','Costo inicial'].map(c=>this.csvCell(c)).join(';'),...rows.map(row=>[this.displayCode(row),this.displayText(row['descripcion']),row['unidadId'],this.reportName('grupos-contables',row['grupoId']),this.reportName('auxiliares',row['auxiliarId']),this.reportName('oficinas',row['oficinaId']),this.reportName('responsables',row['responsableId']),row['fechaAdquisicion'],row['valorAdquisicion']].map(v=>this.csvCell(v)).join(';')),['TOTAL','','','','','','','',this.reportTotal].map(v=>this.csvCell(v)).join(';')];
     this.download(new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'}),'reporte-activos.csv');
     this.notify('Archivo CSV preparado. Se inició la descarga.');
   }
@@ -360,7 +369,7 @@ export class HomePage {
   protected assetValue(key: string): string {
     if(key==='vidaUtil'){const life=this.assetGroup()?.['vidaUtil'];return life==null?'':Number(life).toFixed(2);}
     const raw = this.inlineAsset ? this.formValues()[key] : this.selectedRecord?.[key];
-    return raw == null ? '' : String(raw);
+    return raw == null ? '' : this.displayText(raw,key);
   }
   protected assetCanEdit(key: string): boolean { return this.inlineAsset && !this.saving() && !this.confirmation() && this.currentResource.fields.some(field => field.key === key); }
   protected assetType(key: string): string { return this.currentResource.fields.find(field => field.key === key)?.type ?? 'text'; }
@@ -887,7 +896,7 @@ export class HomePage {
     if (key === 'psw') return '••••••';
     if (typeof value === 'boolean') return value ? 'Sí' : 'No';
     if (typeof value === 'object') return JSON.stringify(value);
-    return String(value);
+    return this.displayText(value,key);
   }
 
   protected isSelected(row: Row): boolean {

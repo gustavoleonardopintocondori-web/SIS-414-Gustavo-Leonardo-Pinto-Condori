@@ -51,9 +51,9 @@
         <div class="reference-banner">GRUPO CONTABLE</div>
         <div class="group-content">
           <div class="group-fields"><div class="group-small">
-            <label>Grupo <input readonly [value]="catalogRecord?.['codigo'] ?? ''"/></label>
+            <label>Grupo <input readonly [value]="displayCode(catalogRecord)"/></label>
             <label>Vida Util <input readonly [value]="catalogRecord?.['vidaUtil'] ?? ''" [attr.title]="catalogRecord?.['vidaUtil'] == null ? 'Vida útil no verificada' : 'Vida útil registrada en el catálogo'"/></label>
-          </div><div class="group-long"><label>Nombre <select [disabled]="formOpen() || saving()" [ngModel]="catalogId()" (ngModelChange)="pickCatalog($event)"><option value="">Seleccione</option>@for (row of catalogRows(); track getId(row)) {<option [value]="getId(row)">{{row['descripcion']}}</option>}</select></label><label>Observaciones <textarea readonly [value]="catalogRecord?.['observ'] ?? ''"></textarea></label></div></div>
+          </div><div class="group-long"><label>Nombre <select [disabled]="formOpen() || saving()" [ngModel]="catalogId()" (ngModelChange)="pickCatalog($event)"><option value="">Seleccione</option>@for (row of catalogRows(); track getId(row)) {<option [value]="getId(row)">{{displayText(row['descripcion'])}}</option>}</select></label><label>Observaciones <textarea readonly [value]="catalogRecord?.['observ'] ?? ''"></textarea></label></div></div>
           <div class="group-grid">
             <div class="group-checks"><label>Deprecia <input type="checkbox" disabled [indeterminate]="catalogRecord != null && catalogRecord['depreciar'] == null" [checked]="catalogRecord?.['depreciar'] === true"/></label><label>Actualiza <input type="checkbox" disabled [indeterminate]="catalogRecord != null && catalogRecord['actualizar'] == null" [checked]="catalogRecord?.['actualizar'] === true"/></label></div>
             <div class="table-wrap auxiliary-grid">
@@ -61,16 +61,16 @@
                 @for(row of auxiliaryGridRows;track getId(row)){
                   <tr [class.selected]="isSelected(row)||auxiliaryIsEditing(row)" (click)="!formOpen() && selectRow(row)">
                     @if(auxiliaryIsEditing(row)){
-                      <td><input aria-label="Código auxiliar automático" readonly tabindex="-1" [value]="formValues()['codigo'] ?? ''" title="Código generado automáticamente; no se puede modificar"/></td>
+                      <td><input aria-label="Código auxiliar automático" readonly tabindex="-1" [value]="displayText(formValues()['codigo'],'codigo')" title="Código generado automáticamente; no se puede modificar"/></td>
                       <td><input aria-label="Nombre auxiliar" [disabled]="saving() || !!confirmation()" [ngModel]="formValues()['descripcion']" (ngModelChange)="setField('descripcion',$event)"/></td>
-                    }@else{<td>{{row['codigo']}}</td><td>{{row['descripcion']}}</td>}
+                    }@else{<td>{{displayCode(row)}}</td><td>{{displayText(row['descripcion'])}}</td>}
                   </tr>
                 }
                 @for(blank of fillerRows;track blank){<tr class="filler-row"><td>&nbsp;</td><td>&nbsp;</td></tr>}
               </tbody></table>
             </div>
           </div>
-          @if(hasExampleAuxiliaries || catalogRecord?.['vidaUtil'] == null){<p class="group-source-note">@if(hasExampleAuxiliaries){Los auxiliares con código DEMO son ejemplos de práctica. }@if(catalogRecord?.['vidaUtil'] == null){Vida útil pendiente de verificación.}</p>}
+          @if(catalogRecord?.['vidaUtil'] == null){<p class="group-source-note">Vida útil pendiente de verificación.</p>}
           <div class="classic-actions reference-buttons">
             <button type="button" (click)="newAuxiliary()" [disabled]="!catalogId() || formOpen() || saving() || loading()">Nuevo</button>
             <button type="button" (click)="editSelected()" [disabled]="!selectedRecord || formOpen() || saving()">Modificar</button>
@@ -85,21 +85,21 @@
       @case ('oficinas') {
         <div class="reference-banner">OFICINA</div>
         <div class="office-content">
-          <div class="office-top"><div class="office-fields"><label>Oficina <input readonly [value]="catalogRecord?.['codigo'] ?? ''"/><select [disabled]="formOpen() || saving()" [ngModel]="catalogId()" (ngModelChange)="pickCatalog($event)"><option value="">Seleccione</option>@for (row of catalogRows(); track getId(row)) {<option [value]="getId(row)">{{row['nombre']}}</option>}</select><input readonly [value]="catalogRecord?.['estado'] ?? ''"/></label><label>Observación <textarea readonly [value]="catalogRecord?.['observacion'] ?? ''"></textarea></label></div>
+          <div class="office-top"><div class="office-fields"><label>Oficina <input readonly [value]="displayCode(catalogRecord)"/><select [disabled]="formOpen() || saving()" [ngModel]="catalogId()" (ngModelChange)="pickCatalog($event)"><option value="">Seleccione</option>@for (row of catalogRows(); track getId(row)) {<option [value]="getId(row)">{{row['nombre']}}</option>}</select><input readonly [value]="catalogRecord?.['estado'] ?? ''"/></label><label>Observación <textarea readonly [value]="catalogRecord?.['observacion'] ?? ''"></textarea></label></div>
           <div class="classic-actions vertical office-buttons"><button type="button" (click)="openCatalogEditor('oficinas',false)" [disabled]="formOpen() || saving()">Nuevo</button><button type="button" (click)="openCatalogEditor('oficinas',true)" [disabled]="!catalogRecord || formOpen() || saving()">Modificar</button><button type="button" (click)="changeStatus('oficinas',true)" [disabled]="!catalogRecord || catalogRecord?.['estado']==='ACTIVO' || formOpen() || saving()">Activar</button><button type="button" (click)="changeStatus('oficinas',false)" [disabled]="!catalogRecord || catalogRecord?.['estado']==='INACTIVO' || formOpen() || saving()">Inactivar</button></div></div>
           <div class="table-wrap responsible-grid"><table><thead><tr><th>Cod.</th><th>Responsable</th><th>Cargo</th><th>CI</th><th>Expedido</th><th>Estado</th></tr></thead><tbody>
           @for(row of responsibleGridRows;track getId(row)){
             <tr [class.selected]="isSelected(row)||responsibleIsEditing(row)" (click)="!formOpen() && selectRow(row)">
               @for(key of responsibleColumns;track key){<td>@if(responsibleIsEditing(row)){
                 @if(key==='estado'){<select aria-label="Estado" [ngModel]="formValues()[key]" (ngModelChange)="setField(key,$event)"><option value="ACTIVO">ACTIVO</option><option value="INACTIVO">INACTIVO</option></select>}
-                @else{<input [attr.aria-label]="key" [ngModel]="formValues()[key] ?? ''" (ngModelChange)="setField(key,$event)"/>}
-              }@else{ {{row[key]}} }</td>}
+                @else{<input [attr.aria-label]="key" [ngModel]="displayText(formValues()[key],key)" (ngModelChange)="setField(key,$event)"/>}
+              }@else{ {{displayText(row[key],key)}} }</td>}
             </tr>
           }
           @for(blank of fillerRows;track blank){<tr class="filler-row"><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>}
           </tbody></table></div>
           <div class="classic-actions reference-buttons office-bottom"><button type="button" (click)="changeStatus('responsables',true)" [disabled]="!selectedRecord || selectedRecord?.['estado']==='ACTIVO' || formOpen() || saving()">Activar</button><button type="button" (click)="changeStatus('responsables',false)" [disabled]="!selectedRecord || selectedRecord?.['estado']==='INACTIVO' || formOpen() || saving()">Inactivar</button><button type="button" (click)="newResponsible()" [disabled]="!catalogId() || formOpen() || saving() || loading()">Nuevo</button><button type="button" (click)="editSelected()" [disabled]="!selectedRecord || formOpen() || saving()">Modificar</button><button type="button" (click)="save()" [disabled]="!inlineResponsible || saving()">Guardar</button><button type="button" (click)="requestCloseForm()" [disabled]="!inlineResponsible || saving()">Deshacer</button><button type="button" (click)="closeModule()" [disabled]="saving()">Salir</button></div>
-          <p class="office-source-note">Réplica de práctica: los registros precargados son datos de demostración.</p>
+          <p class="office-source-note">Registros de práctica.</p>
         </div>
       }
       @case ('reportes') {
@@ -119,7 +119,7 @@
           <fieldset class="report-years"><label>De: Año: <input type="number" min="0" max="9999" [disabled]="reportGenerating()" [ngModel]="reportFilters()['desde'] || '0'" (ngModelChange)="reportFilter('desde', $event == null ? '' : ''+$event)"/> Año Inicial de los Reportes a Generar</label><label>A: Año: <input type="number" min="0" max="9999" [disabled]="reportGenerating()" [ngModel]="reportFilters()['hasta'] || '0'" (ngModelChange)="reportFilter('hasta', $event == null ? '' : ''+$event)"/> Año Final de los Reportes a Generar</label></fieldset>
           <fieldset class="report-date"><span>Calculados A:</span><span>Día:</span><input readonly [value]="reportPart(2)"/><span>Mes:</span><input readonly [value]="reportPart(1)"/><span>{{reportMonth()}}</span><span>Año:</span><input readonly [value]="reportPart(0)"/><span>UFV:</span><input readonly placeholder="—" title="No se dispone del índice UFV en la API de demostración"/><button type="button" [disabled]="reportGenerating()" (click)="reportToday()">Hoy</button></fieldset>
           <div class="classic-actions reference-buttons"><button type="button" (click)="prepareReport()" [disabled]="reportCatalogLoading() || reportGenerating()">{{reportGenerating()?'Generando...':'Reportes'}}</button><button type="button" (click)="closeModule()">Salir</button></div>
-          @if(reportResults(); as results){<fieldset class="report-preview"><legend>Reporte de activos — demostración ({{results.length}} registros)</legend><p>Unidad: {{reportFilters()['unidadId'] || 'Consolidado'}} · Fecha de consulta: {{reportDate()}}. No incluye cálculo oficial de UFV.</p><div class="table-wrap"><table><thead><tr><th>Código</th><th>Descripción</th><th>Unidad</th><th>Grupo</th><th>Oficina</th><th>Responsable</th><th>Fecha incorporación</th><th>Costo inicial (Bs)</th></tr></thead><tbody>@for(row of results;track getId(row)){<tr><td>{{row['codigo']}}</td><td>{{row['descripcion']}}</td><td>{{row['unidadId']}}</td><td>{{reportName('grupos-contables',row['grupoId'])}}</td><td>{{reportName('oficinas',row['oficinaId'])}}</td><td>{{reportName('responsables',row['responsableId'])}}</td><td>{{row['fechaAdquisicion']}}</td><td>{{row['valorAdquisicion'] | number:'1.2-2'}}</td></tr>}</tbody><tfoot><tr><th colspan="7">Total costo inicial</th><th>{{reportTotal | number:'1.2-2'}}</th></tr></tfoot></table></div><div class="classic-actions"><button type="button" (click)="exportPreparedReport()">Exportar CSV</button><button type="button" (click)="printTable()">Imprimir</button><button type="button" (click)="reportResults.set(null)">Cerrar reporte</button></div></fieldset>}
+          @if(reportResults(); as results){<fieldset class="report-preview"><legend>Reporte de activos ({{results.length}} registros)</legend><p>Unidad: {{reportFilters()['unidadId'] || 'Consolidado'}} · Fecha de consulta: {{reportDate()}}. No incluye cálculo oficial de UFV.</p><div class="table-wrap"><table><thead><tr><th>Código</th><th>Descripción</th><th>Unidad</th><th>Grupo</th><th>Oficina</th><th>Responsable</th><th>Fecha incorporación</th><th>Costo inicial (Bs)</th></tr></thead><tbody>@for(row of results;track getId(row)){<tr><td>{{displayCode(row)}}</td><td>{{displayText(row['descripcion'])}}</td><td>{{row['unidadId']}}</td><td>{{reportName('grupos-contables',row['grupoId'])}}</td><td>{{reportName('oficinas',row['oficinaId'])}}</td><td>{{reportName('responsables',row['responsableId'])}}</td><td>{{row['fechaAdquisicion']}}</td><td>{{row['valorAdquisicion'] | number:'1.2-2'}}</td></tr>}</tbody><tfoot><tr><th colspan="7">Total costo inicial</th><th>{{reportTotal | number:'1.2-2'}}</th></tr></tfoot></table></div><div class="classic-actions"><button type="button" (click)="exportPreparedReport()">Exportar CSV</button><button type="button" (click)="printTable()">Imprimir</button><button type="button" (click)="reportResults.set(null)">Cerrar reporte</button></div></fieldset>}
         </div>
       }
       @case ('admin-reportes') {
@@ -249,13 +249,13 @@
               <label [class.full]="field.full">
                 <span>{{ field.label }} @if (field.required) { <b>*</b> }</span>
                 @if (activeResource()==='transferencias' && field.key==='unidadDestino') {
-                  <select [name]="field.key" [ngModel]="formValues()[field.key] ?? ''" (ngModelChange)="setField(field.key,$event)" required><option value="">Seleccione la unidad destino</option>@for(unit of assetCatalogs()['unidades-admin'] ?? [];track getId(unit)){@if(unit['ESTADOUNI']===1){<option [value]="unit['UNIDAD']">{{unit['UNIDAD']}} — {{unit['DESCRIP']}}</option>}}</select>
+                  <select [name]="field.key" [ngModel]="displayText(formValues()[field.key],field.key)" (ngModelChange)="setField(field.key,$event)" required><option value="">Seleccione la unidad destino</option>@for(unit of assetCatalogs()['unidades-admin'] ?? [];track getId(unit)){@if(unit['ESTADOUNI']===1){<option [value]="unit['UNIDAD']">{{unit['UNIDAD']}} — {{unit['DESCRIP']}}</option>}}</select>
                 } @else if (field.type === 'textarea') {
                   <textarea
                     [name]="field.key"
                     rows="3"
                     [required]="!!field.required"
-                    [ngModel]="formValues()[field.key] ?? ''"
+                    [ngModel]="displayText(formValues()[field.key],field.key)"
                     (ngModelChange)="setField(field.key, $event)"
                   ></textarea>
                 } @else if (field.type === 'checkbox') {
@@ -274,7 +274,7 @@
                     [readonly]="activeResource() === 'unidades-admin' && !!editingId() && (field.key === 'ENTIDAD' || field.key === 'UNIDAD')"
                     [name]="field.key"
                     [required]="!!field.required"
-                    [ngModel]="formValues()[field.key] ?? ''"
+                    [ngModel]="displayText(formValues()[field.key],field.key)"
                     (ngModelChange)="setField(field.key, $event)"
                   />
                 }
