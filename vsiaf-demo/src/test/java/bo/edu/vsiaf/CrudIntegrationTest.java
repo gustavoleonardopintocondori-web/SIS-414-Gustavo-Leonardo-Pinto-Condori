@@ -131,4 +131,19 @@ class CrudIntegrationTest {
   mvc.perform(delete("/api/responsables/"+person.path("id").asText()).header("Authorization","Bearer "+t)).andExpect(status().isNoContent());
   mvc.perform(delete("/api/oficinas/"+id).header("Authorization","Bearer "+t)).andExpect(status().isNoContent());
  }
+ @Test void diezOficinasConOchoResponsablesCadaUna() throws Exception {
+  var response=mvc.perform(get("/api/oficinas").param("unidadId","UEEA")).andExpect(status().isOk()).andReturn();
+  var offices=mapper.readTree(response.getResponse().getContentAsString());
+  assertEquals(10,offices.size());
+  for(var office:offices){
+   String officeId=office.path("id").asText();
+   var result=mvc.perform(get("/api/responsables").param("oficinaId",officeId)).andExpect(status().isOk()).andReturn();
+   var people=mapper.readTree(result.getResponse().getContentAsString());
+   assertEquals(8,people.size(),"Responsables de oficina "+officeId);
+   for(var p:people){
+    assertEquals(officeId,p.path("oficinaId").asText());
+    for(String k:java.util.List.of("codigo","nombre","cargo","ci","expedido","estado"))assertFalse(p.path(k).asText().isBlank(),k);
+   }
+  }
+ }
 }
