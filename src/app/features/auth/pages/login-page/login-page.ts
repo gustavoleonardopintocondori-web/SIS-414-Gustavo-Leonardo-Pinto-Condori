@@ -12,6 +12,7 @@ import { AuthService } from '@core/auth/auth.service';
 })
 export class LoginPage {
   @Input() embedded = false;
+  @Input() reauthenticate = false;
   @Output() accepted = new EventEmitter<void>();
   @HostBinding('class.embedded') get isEmbedded(): boolean {return this.embedded;}
   private readonly fb = inject(FormBuilder);
@@ -20,7 +21,7 @@ export class LoginPage {
 
   protected readonly error = signal<string | null>(null);
   protected readonly loading = signal(false);
-  private completeLogin():void {if(this.embedded)this.accepted.emit();void this.router.navigateByUrl('/home');}
+  private completeLogin():void {if(this.embedded)this.accepted.emit();if(!this.reauthenticate)void this.router.navigateByUrl('/home');}
 
   protected readonly form = this.fb.nonNullable.group({
     username: ['', Validators.required],
@@ -44,7 +45,8 @@ export class LoginPage {
   private authenticate(credentials: { username: string; password: string }): void {
     this.error.set(null);
     this.loading.set(true);
-    this.auth.login(credentials).subscribe({
+    if(this.reauthenticate && credentials.username!==this.auth.session()?.usuario){this.loading.set(false);this.error.set('Ingrese el mismo usuario de la sesión actual.');return;}
+    this.auth.login(credentials,this.reauthenticate).subscribe({
       next: () => {this.loading.set(false);this.completeLogin();},
       error: (err: HttpErrorResponse) => {
         this.loading.set(false);

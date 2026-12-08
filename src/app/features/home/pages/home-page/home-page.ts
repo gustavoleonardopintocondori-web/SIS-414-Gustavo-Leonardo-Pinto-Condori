@@ -566,8 +566,11 @@ export class HomePage {
   }
 
   protected requestCloseForm(): void {
-    if (this.saving()) return;
-    this.confirmation.set({ text: '¿Desea cancelar la operación? Los cambios no guardados se perderán.', action: () => { this.closeForm(); if(this.activeResource()==='grupos-contables'&&this.moduleKey()==='grupos')this.selectResource('auxiliares');else if(this.activeResource()==='oficinas'&&this.moduleKey()==='oficinas')this.selectResource('responsables');else if(this.activeResource()==='transferencias'&&this.moduleKey()==='activos')this.selectResource('activos-fijos');this.notify('Operación cancelada. Los cambios no fueron guardados.'); } });
+    if(this.saving()||!this.formOpen())return;
+    this.confirmation.set(null);this.dismissMessage();this.closeForm();this.formValues.set({});
+    if(this.activeResource()==='grupos-contables'&&this.moduleKey()==='grupos')this.selectResource('auxiliares');
+    else if(this.activeResource()==='oficinas'&&this.moduleKey()==='oficinas')this.selectResource('responsables');
+    else if(this.activeResource()==='transferencias'&&this.moduleKey()==='activos')this.selectResource('activos-fijos');
   }
 
   protected readonly visibleRows = computed(() => {
@@ -615,7 +618,7 @@ export class HomePage {
 
   protected get selectedRecord(): Row | null {
     const id = this.selectedId();
-    return id === null ? null : this.rows().find((row) => this.getId(row) === id) ?? null;
+    return id === null ? null : this.displayRows.find((row) => this.getId(row) === id) ?? null;
   }
 
   protected get selectedIndex(): number {
@@ -732,8 +735,7 @@ export class HomePage {
     const id = this.editingId();
     const key = this.activeResource();
     if(key==='activos-fijos'&&payload['valorAdquisicion']!=null&&Number(payload['valorAdquisicion'])<0){this.errorMessage.set('El costo inicial no puede ser negativo.');return;}
-    if(key==='unidades-admin'){this.dismissMessage();this.persistRecord(def,payload,id,key);return;}
-    this.ask(id === null ? '¿Desea guardar los datos ingresados?' : '¿Desea guardar las modificaciones realizadas?',()=>this.persistRecord(def,payload,id,key));
+    this.dismissMessage();this.persistRecord(def,payload,id,key);
   }
 
   private persistRecord(def:ResourceDef,payload:Row,id:string|null,key:string):void {
@@ -758,7 +760,7 @@ export class HomePage {
         if (key === 'grupos-contables') { this.selectResource('auxiliares');this.loadCatalog('grupos-contables',this.getId(saved)); }
         else if (key === 'oficinas') { this.selectResource('responsables');this.loadCatalog('oficinas',this.getId(saved)); }
         else if(key==='transferencias'&&this.moduleKey()==='activos'){this.selectResource('activos-fijos');if(isTransfer)this.load(false,this.getId(saved));}
-        else {if(key==='activos-fijos')this.searchText.set('');this.load(false,this.getId(saved));}
+        else {if(key==='activos-fijos')this.searchText.set('');const savedId=this.getId(saved);this.rows.update(rows=>[...rows.filter(row=>this.getId(row)!==savedId),saved]);this.selectedId.set(savedId);this.load(false,savedId);}
         this.notify(message);
       },
       error: (error) => this.errorMessage.set(this.readError(error, 'No se pudo guardar el registro.')),
@@ -780,8 +782,8 @@ export class HomePage {
     this.saving.set(true);
     this.http.delete(`${this.apiBase}/${endpoint}/${encodeURIComponent(id)}`).pipe(finalize(()=>this.saving.set(false))).subscribe({
       next: () => {
-        this.notify(endpoint==='respaldos' ? 'El respaldo fue borrado correctamente.' : 'El registro fue eliminado correctamente.');
-        this.load();
+        this.rows.update(rows=>rows.filter(row=>this.getId(row)!==id));this.selectedId.set(this.displayRows[0]?this.getId(this.displayRows[0]):null);
+        this.load();this.notify(endpoint==='respaldos' ? 'El respaldo fue borrado correctamente.' : 'El registro fue eliminado correctamente.');
       },
       error: (error) => this.errorMessage.set(this.readError(error, 'No se pudo eliminar el registro.')),
     });
@@ -912,7 +914,7 @@ export class HomePage {
 
   private readError(error: any, fallback: string): string {
     if(error?.status===0)return 'No se pudo establecer conexión con el servidor. Verifique su conexión e intente nuevamente.';
-    if(error?.status===401||error?.status===403)return 'Acceso no autorizado o sesión vencida. Inicie sesión nuevamente.';
+    if(error?.status===401||error?.status===403)return 'Sesión vencida. Identifíquese nuevamente y pulse el botón de la operación. Los cambios pendientes no se han guardado.';
     if(['El codigo no puede quedar vacio','El activo debe tener necesariamente una descripción.'].includes(error?.error?.mensaje))return error.error.mensaje;
     const fields=error?.error?.campos;
     if(fields && typeof fields==='object')return fallback+' '+Object.entries(fields).map(([key,value])=>key+': '+value).join('; ');

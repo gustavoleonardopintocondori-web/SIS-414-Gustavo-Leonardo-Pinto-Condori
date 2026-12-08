@@ -25,13 +25,14 @@ export class AuthService {
 
   readonly session = this._session.asReadonly();
   readonly loginNotice = signal('');
+  readonly reauthenticationRequired = signal(false);
   readonly isAuthenticated = computed(() => !!this._token());
 
   token(): string | null {
     return this._token();
   }
 
-  login(credentials: LoginRequest): Observable<LoginResponse> {
+  login(credentials: LoginRequest, preserveContext = false): Observable<LoginResponse> {
     return this.http.post<LoginResponse>(`${this.baseUrl}/auth/login`, {
       usuario: credentials.username,
       password: credentials.password,
@@ -39,16 +40,19 @@ export class AuthService {
       retry({ count: 1, delay: (error: HttpErrorResponse) => [0, 502, 503, 504].includes(error.status) ? timer(2500) : throwError(() => error) }),
       tap((response) => {
         if (!response?.token || typeof response.token !== 'string') throw new Error('El servidor no devolvió una sesión válida.');
-        this.removeStorage('vsiaf_demo_context');
+        const previous=this._session();
+        const keep=preserveContext && previous?.usuario===credentials.username;
+        if(!keep)this.removeStorage('vsiaf_demo_context');
         this._token.set(response.token);
         this.writeStorage('vsiaf_demo_token', response.token);
         this.writeStorage('vsiaf_demo_user', credentials.username);
-        this._session.set({
+        this._session.set(keep ? previous : {
           usuario: credentials.username,
           backups: '—',
           entidad: null,
           unidad: null,
         });
+        this.reauthenticationRequired.set(false);
         this.loginNotice.set('Identificación correcta. Sesión iniciada.');
       }),
     );
@@ -60,7 +64,7 @@ export class AuthService {
   }
 
   logout(): void {
-    this.loginNotice.set('');
+    this.loginNotice.set('');this.reauthenticationRequired.set(false);
     this._token.set(null);
     this._session.set(null);
     this.removeStorage('vsiaf_demo_token');

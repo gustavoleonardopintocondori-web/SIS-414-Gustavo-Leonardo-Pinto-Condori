@@ -89,3 +89,7 @@
 @if(exitQuestion() || notice()){
 <div class="desktop-modal"><section class="backup-question" role="alertdialog" aria-modal="true"><header>Microsoft Visual FoxPro</header><div><b>{{exitQuestion()?'?':'i'}}</b><span>{{exitQuestion()?'¿Está seguro de salir del sistema?':notice()}}</span></div><footer>@if(exitQuestion()){<button type="button" (click)="finishExit(true)">Sí</button><button type="button" (click)="finishExit(false)">No</button>}@else{<button type="button" (click)="notice.set('')">Aceptar</button>}</footer></section></div>
 }
+
+@if(reauthenticationRequired()){
+  <div class="desktop-modal" style="z-index:500"><div class="embedded-login"><button type="button" class="embedded-close" aria-label="Cerrar" (click)="dismissReauthentication()">×</button><app-login-page [embedded]="true" [reauthenticate]="true" (accepted)="dismissReauthentication()"/></div></div>
+}

@@ -24,6 +24,7 @@ export class Layout {
 
   protected readonly session = this.auth.session;
   protected readonly loginNotice = this.auth.loginNotice;
+  protected readonly reauthenticationRequired=this.auth.reauthenticationRequired;
   protected readonly sidebarOpen = signal(false);
   protected readonly aboutOpen = signal(false);
   protected readonly loginOpen = signal(false);
@@ -33,7 +34,7 @@ export class Layout {
   protected finishExit(yes:boolean):void {this.exitQuestion.set(false);if(yes)this.logout();else this.notice.set('Salida cancelada.');}
   protected finishBackupQuestion(yes:boolean):void { this.backupQuestion.set(false); if(yes){this.active.set('Respaldos BD');void this.router.navigateByUrl('/home?module=respaldos');}else this.notice.set('Acceso a respaldos cancelado.'); }
   protected readonly active = signal<string | null>(null);
-  protected readonly windowLocked = computed(() => !!this.active() || this.aboutOpen() || this.loginOpen() || this.backupQuestion() || this.exitQuestion() || !!this.notice());
+  protected readonly windowLocked = computed(() => !!this.active() || this.reauthenticationRequired() || this.aboutOpen() || this.loginOpen() || this.backupQuestion() || this.exitQuestion() || !!this.notice());
 
   private static readonly THEMES = [
     '1.PNG',
@@ -95,6 +96,7 @@ export class Layout {
     void this.router.navigateByUrl(`/home?module=${item.slug ?? 'activos'}`).then(ok=>{if(!ok)this.active.set(null);},()=>this.active.set(null));
   }
 
+  protected dismissReauthentication():void {this.reauthenticationRequired.set(false);}
   protected logout(): void {
     this.auth.logout();
     this.router.navigateByUrl('/login');
