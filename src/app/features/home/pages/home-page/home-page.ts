@@ -604,7 +604,7 @@ export class HomePage {
   }
 
   protected newRecord(): void {
-    if (this.currentResource.readOnly || this.saving() || this.loading()) return;
+    if (this.currentResource.readOnly || this.saving()) return;
     const initial: Row = {};
     for (const field of this.currentResource.fields) initial[field.key] = field.type === 'checkbox' ? false : '';
     if(this.activeResource()==='activos-fijos'){initial['unidadId']=this.session()?.unidad?.codigo ?? '';initial['fechaAdquisicion']=this.todayString();initial['valorAdquisicion']=0;initial['depAcuInicial']=0;}
