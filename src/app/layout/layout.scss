@@ -314,9 +314,8 @@
 
 .session-status{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#e2eef2;color:#284f63;border-bottom:1px solid #9cb8c7;padding:3px 9px;font:12px/1.4 Arial,Helvetica,sans-serif}.session-status button{background:transparent;border:0;color:#284f63;font-size:15px;cursor:pointer;padding:0 5px}
 
-/* Ventana modal de escritorio: el menú principal permanece inhabilitado sin generar avisos. */
+/* Mantener los colores originales del menú aunque su acceso esté restringido. */
 .menu-btn:disabled,.foot-btn:disabled,.burger:disabled{cursor:default;opacity:1}
-.menu-btn:disabled{border-color:#a3adad;background:#e1e4e1}
-.menu-btn:disabled .menu-btn-inner{background:linear-gradient(#c2cfd1,#e1e6e4) content-box,#e1e4e1;color:#899393;border-color:#edf0ed #aeb7b6 #aeb7b6 #edf0ed;box-shadow:none}
-.foot-btn:disabled{background:#c4cece;color:#829092;border-color:#cfd7d7 #a2abab #a2abab #cfd7d7;box-shadow:none}
-.burger:disabled{opacity:.45}
+.menu-btn:disabled .menu-btn-inner{color:#000}
+.menu-btn:disabled:active .menu-btn-inner{border-color:#fff #696969 #696969 #fff;box-shadow:inset -1px -1px #a0a0a0}
+.foot-btn:disabled:active{border-color:#fff #696969 #696969 #fff;box-shadow:inset -1px -1px #a0a0a0}
