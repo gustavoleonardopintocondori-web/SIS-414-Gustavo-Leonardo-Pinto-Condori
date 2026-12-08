@@ -30,13 +30,14 @@
               </div>
             </div>
             <div class="asset-toolrail">
-              <button type="button" (click)="editOrSaveAsset()" [disabled]="saving() || loading()" [attr.title]="inlineAsset ? 'Guardar los cambios' : (selectedRecord ? 'Modificar activo' : 'Registrar el primer activo')"><b>{{inlineAsset?'✓':'✎'}}</b>{{inlineAsset?'Guardar':'Modificar'}}</button>
-              <button type="button" (click)="duplicateAsset()" [disabled]="inlineAsset || !selectedRecord || saving()"><b>▤</b>Duplicar</button>
-              <button type="button" (click)="transferAsset()" [disabled]="inlineAsset || !selectedRecord || saving()"><b>⇄</b>Transferir</button>
-              <button type="button" (click)="assetSearch.set(true)" [disabled]="inlineAsset || saving()"><b>⌕</b>Buscar</button>
-              <button type="button" (click)="deleteSelected()" [disabled]="inlineAsset || !selectedRecord || saving()"><b>▣</b>Eliminar</button>
-              <button type="button" (click)="requestCloseForm()" [disabled]="!inlineAsset || saving()"><b>×</b>Cancel</button>
-              <button type="button" class="asset-exit" (click)="inlineAsset ? requestCloseForm() : closeModule()" [disabled]="saving()"><b>▮</b>Salir</button>
+              <button type="button" (click)="startNewOrSaveAsset()" [disabled]="saving() || loading()">@if(inlineAsset){<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#475d68" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h16l2 2v16H3z" fill="#77949f"/><path d="M7 3v7h9V3M7 21v-8h10v8" fill="#e5eff0"/></svg>}@else{<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#475d68" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h10l4 4v16H5z" fill="#eef3f4"/><path d="M15 2v5h4M8 11h8M8 15h8M8 18h6"/></svg>}{{inlineAsset?'Guardar':'Nuevo'}}</button>
+              <button type="button" (click)="editSelected()" [disabled]="inlineAsset || !selectedRecord || saving()"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#475d68" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h12v17H4z" fill="#f3f4ee"/><path d="m10 17 2-5 7-7 3 3-7 7z" fill="#e5bb70"/></svg>Modificar</button>
+              <button type="button" (click)="duplicateAsset()" [disabled]="inlineAsset || !selectedRecord || saving()"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#475d68" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h12v16H3z" fill="#e5eff4"/><path d="M8 6h10l3 3v13H8z" fill="#f3f5f3"/><path d="M11 12h7m-7 4h7"/></svg>Duplicar</button>
+              <button type="button" (click)="transferAsset()" [disabled]="inlineAsset || !selectedRecord || saving()"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#475d68" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h15m-4-4 4 4-4 4M21 17H6m4-4-4 4 4 4" stroke="#356e90" stroke-width="2.5"/></svg>Transferir</button>
+              <button type="button" (click)="assetSearch.set(true)" [disabled]="inlineAsset || saving()"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#475d68" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h12v15H4z" fill="#eff4f3"/><circle cx="13" cy="12" r="5" fill="#bddbe5"/><path d="m17 16 5 5" stroke-width="3"/></svg>Buscar</button>
+              <button type="button" (click)="deleteSelected()" [disabled]="inlineAsset || !selectedRecord || saving()"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#475d68" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true"><path d="M5 6h14l-1 15H6z" fill="#83939b"/><path d="M3 5h18M9 5V3h6v2"/></svg>Eliminar</button>
+              <button type="button" (click)="requestCloseForm()" [disabled]="!inlineAsset || saving()"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#475d68" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14v14H5z" fill="#8e999a"/><path d="m8 8 8 8m0-8-8 8" stroke="#f4f6f5" stroke-width="2"/></svg>Cancel</button>
+              <button type="button" class="asset-exit" (click)="inlineAsset ? requestCloseForm() : closeModule()" [disabled]="saving()"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="#475d68" stroke-width="1.2" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18H5z" fill="#d9dfdd"/><path d="M6 3l10 3v14l-10 2z" fill="#cb6260"/><path d="M12 12h1" stroke="#fff"/></svg>Salir</button>
             </div>
           </div>
           @if (assetSearch()) {
@@ -81,8 +82,8 @@
           </fieldset>
           <fieldset class="report-years"><label>De: Año: <input type="number" min="0" [ngModel]="reportFilters()['desde'] || '0'" (ngModelChange)="reportFilter('desde', $event == null ? '' : ''+$event)"/> Año Inicial de los Reportes a Generar</label><label>A: Año: <input type="number" min="0" [ngModel]="reportFilters()['hasta'] || '0'" (ngModelChange)="reportFilter('hasta', $event == null ? '' : ''+$event)"/> Año Final de los Reportes a Generar</label><button type="button" (click)="reportFilter('desde',''); reportFilter('hasta','')">Todos</button></fieldset>
           <fieldset class="report-date"><span>Calculados A:</span><span>Día:</span><input readonly [value]="reportPart(2)"/><span>Mes:</span><input readonly [value]="reportPart(1)"/><span>{{reportMonth()}}</span><span>Año:</span><input readonly [value]="reportPart(0)"/><span>UFV:</span><input readonly placeholder="—" title="No se dispone del índice UFV en la API de demostración"/><button type="button" (click)="reportDate.set(todayString())">Hoy</button></fieldset>
-          <div class="classic-actions reference-buttons"><button type="button" (click)="prepareReport()">Reportes</button><button type="button" (click)="closeModule()">Salir</button></div>
-          @if(reportResults(); as results){<fieldset class="report-preview"><legend>Reporte de activos — demostración ({{results.length}} registros)</legend><div class="table-wrap"><table><thead><tr><th>Código</th><th>Descripción</th><th>Valor inicial</th></tr></thead><tbody>@for(row of results;track getId(row)){<tr><td>{{row['codigo']}}</td><td>{{row['descripcion']}}</td><td>{{row['valorAdquisicion']}}</td></tr>}</tbody></table></div><div class="classic-actions"><button type="button" (click)="exportPreparedReport()">Exportar CSV</button><button type="button" (click)="printTable()">Imprimir</button><button type="button" (click)="reportResults.set(null)">Cerrar reporte</button></div></fieldset>}
+          <div class="classic-actions reference-buttons"><button type="button" (click)="prepareReport()" [disabled]="loading()">Reportes</button><button type="button" (click)="closeModule()">Salir</button></div>
+          @if(reportResults(); as results){<fieldset class="report-preview"><legend>Reporte de activos — demostración ({{results.length}} registros)</legend><div class="table-wrap"><table><thead><tr><th>Código</th><th>Descripción</th><th>Valor inicial</th></tr></thead><tbody>@for(row of results;track getId(row)){<tr><td>{{row['codigo']}}</td><td>{{row['descripcion']}}</td><td>{{row['valorAdquisicion']}}</td></tr>}</tbody><tfoot><tr><th colspan="2">Total costo inicial</th><th>{{reportTotal | number:'1.2-2'}}</th></tr></tfoot></table></div><div class="classic-actions"><button type="button" (click)="exportPreparedReport()">Exportar CSV</button><button type="button" (click)="printTable()">Imprimir</button><button type="button" (click)="reportResults.set(null)">Cerrar reporte</button></div></fieldset>}
         </div>
       }
       @case ('administradores') {
@@ -198,7 +199,9 @@
             @for (field of currentResource.fields; track field.key) {
               <label [class.full]="field.full">
                 <span>{{ field.label }} @if (field.required) { <b>*</b> }</span>
-                @if (field.type === 'textarea') {
+                @if (activeResource()==='transferencias' && field.key==='unidadDestino') {
+                  <select [name]="field.key" [ngModel]="formValues()[field.key] ?? ''" (ngModelChange)="setField(field.key,$event)" required><option value="">Seleccione la unidad destino</option>@for(unit of assetCatalogs()['unidades-admin'] ?? [];track getId(unit)){@if(unit['ESTADOUNI']===1){<option [value]="unit['UNIDAD']">{{unit['UNIDAD']}} — {{unit['DESCRIP']}}</option>}}</select>
+                } @else if (field.type === 'textarea') {
                   <textarea
                     [name]="field.key"
                     rows="3"
@@ -248,13 +251,11 @@
       </section>
     </div>
   } @else if (errorMessage() || successMessage()) {
-    <div class="dialog-layer">
-      <section class="classic-dialog" role="alertdialog" aria-modal="true" aria-labelledby="message-title">
-        <header id="message-title">Microsoft Visual FoxPro <button type="button" aria-label="Cerrar" (click)="acknowledgeMessage()">×</button></header>
-        <div class="dialog-content"><span class="dialog-symbol" [class.error-symbol]="errorMessage()" aria-hidden="true">{{ errorMessage() ? '×' : 'i' }}</span><span>{{ errorMessage() || successMessage() }}</span></div>
-        <footer><button type="button" (click)="acknowledgeMessage()">Aceptar</button></footer>
-      </section>
-    </div>
+    @if(moduleKey()==='activos' || moduleKey()==='grupos' || moduleKey()==='oficinas' || moduleKey()==='unidad' || moduleKey()==='reportes'){
+      <div class="classic-top-notice" [class.notice-error]="!!errorMessage()" [attr.role]="errorMessage()?'alert':'status'"><span>{{errorMessage() || successMessage()}}</span><button type="button" aria-label="Cerrar aviso" (click)="acknowledgeMessage()">×</button></div>
+    } @else {
+      <div class="dialog-layer"><section class="classic-dialog" role="alertdialog" aria-modal="true"><header>Microsoft Visual FoxPro</header><div class="dialog-content"><span class="dialog-symbol" [class.error-symbol]="errorMessage()">{{errorMessage()?'×':'i'}}</span><span>{{errorMessage() || successMessage()}}</span></div><footer><button type="button" (click)="acknowledgeMessage()">Aceptar</button></footer></section></div>
+    }
   }
 </section>
 

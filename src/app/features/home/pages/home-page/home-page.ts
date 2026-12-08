@@ -230,7 +230,7 @@ export class HomePage {
   protected readonly assetCalculationDate = signal('');
   protected loadAssetCatalogs():void {
     const req:Record<string,import('rxjs').Observable<Row[]>>={};
-    for(const name of ['grupos-contables','auxiliares','oficinas','responsables','estados','organismos-financiadores'])req[name]=this.http.get<Row[]>(this.apiBase+'/'+name);
+    for(const name of ['grupos-contables','auxiliares','oficinas','responsables','estados','organismos-financiadores','unidades-admin'])req[name]=this.http.get<Row[]>(this.apiBase+'/'+name);
     forkJoin(req).subscribe({next:data=>this.assetCatalogs.set(data),error:e=>{if(this.moduleKey()==='activos')this.errorMessage.set(this.readError(e,'No se pudieron consultar los catálogos.'));}});
   }
   protected assetOptions(resource:string):Row[]{
@@ -241,6 +241,7 @@ export class HomePage {
   }
   protected assetOptionLabel(row:Row):string{return String(row['codigo']??'')+' - '+String(row['descripcion']??row['nombre']??'');}
   protected assetCheck(key:string):boolean{return (this.inlineAsset?this.formValues()[key]:this.selectedRecord?.[key])===true;}
+  protected startNewOrSaveAsset():void {if(this.saving()||this.loading())return;if(this.inlineAsset)this.save();else{this.searchText.set('');this.newRecord();}}
   protected editOrSaveAsset():void {
     if(this.saving()||this.loading())return;
     if(this.inlineAsset)this.save();else if(this.selectedRecord)this.editSelected();else this.newRecord();
@@ -277,16 +278,16 @@ export class HomePage {
   protected prepareReport():void {
     const f=this.reportFilters(); const from=Number(f['desde']||0), to=Number(f['hasta']||0);
     if(from && to && from>to){this.errorMessage.set('El año inicial no puede ser mayor al año final.');return;}
-    this.http.get<Row[]>(this.apiBase+'/activos-fijos').subscribe({next:rows=>{
+    if(!Number.isInteger(from)||!Number.isInteger(to)||from<0||to<0||from>9999||to>9999){this.errorMessage.set('Ingrese años válidos.');return;}
+    this.reportResults.set(null);
+    this.loading.set(true);
+    this.http.get<Row[]>(this.apiBase+'/reportes/activos',{params:f}).pipe(finalize(()=>this.loading.set(false))).subscribe({next:list=>{
       if(this.moduleKey()!=='reportes')return;
-      const list=rows.filter(row=>{
-        const year=Number(String(row['fechaAdquisicion']??'').slice(0,4));
-        return ['grupoId','auxiliarId','oficinaId','responsableId'].every(k=>!f[k]||String(row[k]??'')===f[k])&&(!f['unidadId']||String(row['unidadId']??'')===f['unidadId'])&&(!f['activoId']||this.getId(row)===f['activoId'])&&(!from||(year&&year>=from))&&(!to||(year&&year<=to));
-      });
       this.reportResults.set(list);
       if(list.length)this.notify('Reporte generado correctamente. Registros encontrados: '+list.length+'.');else this.errorMessage.set('No se encontraron registros para los criterios seleccionados.');
     },error:e=>this.errorMessage.set(this.readError(e,'No se pudo generar el reporte.'))});
   }
+  protected get reportTotal():number{return (this.reportResults()??[]).reduce((sum,row)=>sum+(Number(row['valorAdquisicion'])||0),0);}
   protected exportPreparedReport():void {
     const rows=this.reportResults(); if(!rows)return;
     const columns=RESOURCES['activos-fijos'].columns;
@@ -426,6 +427,7 @@ export class HomePage {
     this.selectResource('transferencias');
     this.newRecord();
     this.setField('activoId', id ?? '');
+    this.setField('fecha',this.todayString());
   }
 
   protected changeStatus(resource:'oficinas'|'responsables',active:boolean):void {
@@ -630,6 +632,9 @@ export class HomePage {
     for(const field of def.fields)if(field.type==='number'&&payload[field.key]==='')payload[field.key]=null;
     for(const field of def.fields){if(field.type==='number'&&payload[field.key]!=null&&(!Number.isFinite(Number(payload[field.key])))){this.errorMessage.set('Valor numérico inválido: '+field.label);return;}if(typeof payload[field.key]==='string'&&field.type!=='password')payload[field.key]=payload[field.key].trim();}
     if (this.activeResource() === 'usuarios' && !payload['psw']) delete payload['psw'];
+    if(this.activeResource()==='activos-fijos'&&!String(payload['descripcion']??'').trim()){
+      this.dismissMessage();this.errorMessage.set('El activo debe tener necesariamente una descripción.');return;
+    }
     const missing = def.fields.find(field => field.required && (payload[field.key] === null || payload[field.key] === undefined || String(payload[field.key]).trim() === ''));
     if (missing) {
       this.errorMessage.set(`Debe ingresar el campo: ${missing.label}.`);
@@ -646,16 +651,17 @@ export class HomePage {
     const url = `${this.apiBase}/${def.endpoint}${id === null ? '' : `/${encodeURIComponent(id)}`}`;
     this.saving.set(true);
     this.errorMessage.set('');
-    const request = id === null
-      ? this.http.post<Row>(url, payload)
-      : this.http.put<Row>(url, payload);
+    const isTransfer=key==='transferencias'&&id===null&&this.moduleKey()==='activos';
+    const request = isTransfer
+      ? this.http.post<Row>(this.apiBase+'/activos-fijos/'+encodeURIComponent(String(payload['activoId']))+'/transferir',{unidadDestino:payload['unidadDestino'],fecha:payload['fecha'],motivo:payload['motivo']})
+      : id === null ? this.http.post<Row>(url, payload) : this.http.put<Row>(url, payload);
     request.pipe(finalize(() => this.saving.set(false))).subscribe({
       next: (saved) => {
         this.closeForm();
-        const message=id===null?'Los datos fueron ingresados correctamente.':'Los datos fueron modificados correctamente.';
+        const message=isTransfer?'El activo fue transferido correctamente.':id===null?'Los datos fueron ingresados correctamente.':'Los datos fueron modificados correctamente.';
         if (key === 'grupos-contables') { this.selectResource('auxiliares');this.loadCatalog('grupos-contables',this.getId(saved)); }
         else if (key === 'oficinas') { this.selectResource('responsables');this.loadCatalog('oficinas',this.getId(saved)); }
-        else if(key==='transferencias'&&this.moduleKey()==='activos'){this.selectResource('activos-fijos');}
+        else if(key==='transferencias'&&this.moduleKey()==='activos'){this.selectResource('activos-fijos');if(isTransfer)this.load(false,this.getId(saved));}
         else {if(key==='activos-fijos')this.searchText.set('');this.load(false,this.getId(saved));}
         this.notify(message);
       },
@@ -809,6 +815,7 @@ export class HomePage {
   private readError(error: any, fallback: string): string {
     if(error?.status===0)return 'No se pudo establecer conexión con el servidor. Verifique su conexión e intente nuevamente.';
     if(error?.status===401||error?.status===403)return 'Acceso no autorizado o sesión vencida. Inicie sesión nuevamente.';
+    if(error?.error?.mensaje==='El activo debe tener necesariamente una descripción.')return error.error.mensaje;
     const fields=error?.error?.campos;
     if(fields && typeof fields==='object')return fallback+' '+Object.entries(fields).map(([key,value])=>key+': '+value).join('; ');
     const detail=error?.error?.mensaje || error?.error?.message || error?.error?.error;
