@@ -297,7 +297,7 @@
     </div>
   } @else if (errorMessage() || successMessage()) {
     @if(moduleKey()==='activos' || moduleKey()==='grupos' || moduleKey()==='oficinas' || moduleKey()==='reportes'){
-      <div class="classic-top-notice" [class.notice-error]="!!errorMessage()" [attr.role]="errorMessage()?'alert':'status'"><span>{{errorMessage() || successMessage()}}</span><button type="button" aria-label="Cerrar aviso" (click)="acknowledgeMessage()">×</button></div>
+      <div class="classic-top-notice" [class.notice-error]="!!errorMessage()" [attr.role]="errorMessage()?'alert':'status'"><button type="button" class="notice-content" aria-label="Cerrar aviso" (click)="acknowledgeMessage()">{{errorMessage() || successMessage()}}</button></div>
     } @else {
       <div class="dialog-layer"><section class="classic-dialog" role="alertdialog" aria-modal="true"><header>{{moduleKey()==='unidad'?'VSIAF':'Microsoft Visual FoxPro'}}</header><div class="dialog-content"><span class="dialog-symbol" [class.error-symbol]="errorMessage()">{{errorMessage()?'×':'i'}}</span><span>{{errorMessage() || successMessage()}}</span></div><footer><button type="button" (click)="acknowledgeMessage()">Aceptar</button></footer></section></div>
     }

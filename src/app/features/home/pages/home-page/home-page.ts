@@ -364,6 +364,7 @@ export class HomePage {
   protected assetType(key: string): string { return this.currentResource.fields.find(field => field.key === key)?.type ?? 'text'; }
   protected assetChange(key: string, value: string): void {
     if (!this.assetCanEdit(key)) return;
+    if(this.errorMessage() && ((key==='codigo' && this.errorMessage()==='El codigo no puede quedar vacio') || (key==='descripcion' && this.errorMessage()==='El activo debe tener necesariamente una descripción.')) && String(value).trim())this.dismissMessage();
     this.setField(key, this.assetType(key) === 'number' ? (value === '' ? null : Number(value)) : value);
     if(key==='grupoId'){
       this.setField('auxiliarId',null);
@@ -708,6 +709,9 @@ export class HomePage {
     for(const field of def.fields)if(field.type==='number'&&payload[field.key]==='')payload[field.key]=null;
     for(const field of def.fields){if(field.type==='number'&&payload[field.key]!=null&&(!Number.isFinite(Number(payload[field.key])))){this.errorMessage.set('Valor numérico inválido: '+field.label);return;}if(typeof payload[field.key]==='string'&&field.type!=='password')payload[field.key]=payload[field.key].trim();}
     if (this.activeResource() === 'usuarios' && !payload['psw']) delete payload['psw'];
+    if(this.activeResource()==='activos-fijos'&&!String(payload['codigo']??'').trim()){
+      this.dismissMessage();this.errorMessage.set('El codigo no puede quedar vacio');return;
+    }
     if(this.activeResource()==='activos-fijos'&&!String(payload['descripcion']??'').trim()){
       this.dismissMessage();this.errorMessage.set('El activo debe tener necesariamente una descripción.');return;
     }
@@ -899,10 +903,10 @@ export class HomePage {
   private readError(error: any, fallback: string): string {
     if(error?.status===0)return 'No se pudo establecer conexión con el servidor. Verifique su conexión e intente nuevamente.';
     if(error?.status===401||error?.status===403)return 'Acceso no autorizado o sesión vencida. Inicie sesión nuevamente.';
-    if(error?.error?.mensaje==='El activo debe tener necesariamente una descripción.')return error.error.mensaje;
+    if(['El codigo no puede quedar vacio','El activo debe tener necesariamente una descripción.'].includes(error?.error?.mensaje))return error.error.mensaje;
     const fields=error?.error?.campos;
     if(fields && typeof fields==='object')return fallback+' '+Object.entries(fields).map(([key,value])=>key+': '+value).join('; ');
     const detail=error?.error?.mensaje || error?.error?.message || error?.error?.error;
-    return detail && typeof detail==='string' ? fallback+' '+detail : fallback+(error?.status ? ' (HTTP '+error.status+').' : '');
+    return detail && typeof detail==='string' ? (this.moduleKey()==='activos'?detail:fallback+' '+detail) : fallback+(error?.status ? ' (HTTP '+error.status+').' : '');
   }
 }
