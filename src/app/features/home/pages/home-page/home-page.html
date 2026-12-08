@@ -52,10 +52,10 @@
         <div class="group-content">
           <div class="group-fields"><div class="group-small">
             <label>Grupo <input readonly [value]="catalogRecord?.['codigo'] ?? ''"/></label>
-            <label>Vida Util <input readonly [value]="catalogRecord?.['vidaUtil'] ?? ''"/></label>
+            <label>Vida Util <input readonly [value]="catalogRecord?.['vidaUtil'] ?? ''" [attr.title]="catalogRecord?.['vidaUtil'] == null ? 'Vida útil no verificada' : 'Vida útil registrada en el catálogo'"/></label>
           </div><div class="group-long"><label>Nombre <select [disabled]="formOpen() || saving()" [ngModel]="catalogId()" (ngModelChange)="pickCatalog($event)"><option value="">Seleccione</option>@for (row of catalogRows(); track getId(row)) {<option [value]="getId(row)">{{row['descripcion']}}</option>}</select></label><label>Observaciones <textarea readonly [value]="catalogRecord?.['observ'] ?? ''"></textarea></label></div></div>
           <div class="group-grid">
-            <div class="group-checks"><label>Deprecia <input type="checkbox" disabled [checked]="catalogRecord?.['depreciar'] === true"/></label><label>Actualiza <input type="checkbox" disabled [checked]="catalogRecord?.['actualizar'] === true"/></label></div>
+            <div class="group-checks"><label>Deprecia <input type="checkbox" disabled [indeterminate]="catalogRecord != null && catalogRecord['depreciar'] == null" [checked]="catalogRecord?.['depreciar'] === true"/></label><label>Actualiza <input type="checkbox" disabled [indeterminate]="catalogRecord != null && catalogRecord['actualizar'] == null" [checked]="catalogRecord?.['actualizar'] === true"/></label></div>
             <div class="table-wrap auxiliary-grid">
               <table><thead><tr><th>CODIGO</th><th>NOMBRE AUXILIAR</th></tr></thead><tbody>
                 @for(row of auxiliaryGridRows;track getId(row)){
@@ -70,6 +70,7 @@
               </tbody></table>
             </div>
           </div>
+          @if(hasExampleAuxiliaries || catalogRecord?.['vidaUtil'] == null){<p class="group-source-note">@if(hasExampleAuxiliaries){Los auxiliares con código DEMO son ejemplos de práctica. }@if(catalogRecord?.['vidaUtil'] == null){Vida útil pendiente de verificación.}</p>}
           <div class="classic-actions reference-buttons">
             <button type="button" (click)="newAuxiliary()" [disabled]="!catalogId() || formOpen() || saving() || loading()">Nuevo</button>
             <button type="button" (click)="editSelected()" [disabled]="!selectedRecord || formOpen() || saving()">Modificar</button>

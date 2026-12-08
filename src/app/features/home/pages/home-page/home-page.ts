@@ -240,7 +240,9 @@ export class HomePage {
     if(resource==='oficinas')return rows.filter(r=>r['estado']!=='INACTIVO'&&(!this.assetValue('unidadId')||!r['unidadId']||String(r['unidadId'])===this.assetValue('unidadId')));
     return rows;
   }
-  protected assetOptionLabel(row:Row):string{return String(row['descripcion']??row['nombre']??row['codigo']??'');}
+  protected isExampleAuxiliary(row:Row):boolean{return row['grupoId']!=null && /^DEMO-\d+$/.test(String(row['codigo']??''));}
+  protected assetOptionLabel(row:Row):string{return String(row['descripcion']??row['nombre']??row['codigo']??'')+(this.isExampleAuxiliary(row)?' (DEMO)':'');}
+  protected get hasExampleAuxiliaries():boolean{return this.displayRows.some(row=>this.isExampleAuxiliary(row));}
   protected assetGroup():Row|undefined{return (this.assetCatalogs()['grupos-contables']??[]).find(r=>this.getId(r)===this.assetValue('grupoId'));}
   protected assetGroupFlagKnown(key:string):boolean{return typeof this.assetGroup()?.[key]==='boolean';}
   protected assetMonth():string{const d=new Date(this.assetCalculationDate()+'T12:00:00');return Number.isNaN(d.getTime())?'':d.toLocaleDateString('es-BO',{month:'long'}).toUpperCase();}
