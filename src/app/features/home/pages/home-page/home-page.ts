@@ -274,20 +274,67 @@ export class HomePage {
   }
   protected reportPart(i:number): string { return this.reportDate().split('-')[i] ?? ''; }
   protected reportMonth(): string { const d = new Date(this.reportDate()+'T12:00:00'); return Number.isNaN(d.getTime()) ? '' : d.toLocaleString('es-BO',{month:'long'}).toUpperCase(); }
-  protected reportFilter(key:string,value:string):void { this.reportFilters.update(old=>({...old,[key]:value})); this.reportResults.set(null); }
-  protected loadReportCatalogs():void {
-    this.reportFilters.set({unidadId:this.session()?.unidad?.codigo ?? ''}); this.reportResults.set(null);
-    const requests: Record<string,import('rxjs').Observable<Row[]>> = {};
-    for (const name of ['unidades-admin','grupos-contables','auxiliares','activos-fijos','oficinas','responsables']) requests[name]=this.http.get<Row[]>(this.apiBase+'/'+name);
-    forkJoin(requests).subscribe({next:data=>{if(this.moduleKey()==='reportes')this.reportCatalogs.set(data);},error:err=>{if(this.moduleKey()==='reportes')this.errorMessage.set(this.readError(err,'No se pudieron cargar los filtros.'));}});
+  protected readonly reportCatalogLoading=signal(false);
+  protected readonly reportGenerating=signal(false);
+  protected reportOptions(resource:string):Row[]{
+    const f=this.reportFilters(),all=this.reportCatalogs()[resource]??[];
+    let rows=all;
+    if(resource==='auxiliares'&&f['grupoId'])rows=rows.filter(r=>String(r['grupoId'])===f['grupoId']);
+    if(resource==='oficinas'&&f['unidadId'])rows=rows.filter(r=>String(r['unidadId']??'')===f['unidadId']);
+    if(resource==='responsables'){
+      if(f['oficinaId'])rows=rows.filter(r=>String(r['oficinaId'])===f['oficinaId']);
+      else if(f['unidadId']){const ids=new Set(this.reportOptions('oficinas').map(r=>this.getId(r)));rows=rows.filter(r=>ids.has(String(r['oficinaId'])));}
+    }
+    if(resource==='activos-fijos')rows=rows.filter(r=>['unidadId','grupoId','auxiliarId','oficinaId','responsableId'].every(k=>!f[k]||String(r[k]??'')===f[k]));
+    return [...rows].sort((a,b)=>this.reportOptionName(a).localeCompare(this.reportOptionName(b),'es',{numeric:true}));
   }
+  protected reportOptionName(row:Row):string{return String(row['DESCRIP']??row['descripcion']??row['nombre']??row['codigo']??'');}
+  protected reportOptionCode(row:Row):string{return String(row['codigoReporte']??row['codigo']??row['UNIDAD']??'');}
+  protected reportCode(key:string,resource:string):string{
+    const id=this.reportFilters()[key];if(!id)return '0';
+    const row=(this.reportCatalogs()[resource]??[]).find(r=>this.getId(r)===id);
+    return row?this.reportOptionCode(row):'0';
+  }
+  protected get reportEntity():string{
+    const unit=this.reportFilters()['unidadId'];const row=(this.reportCatalogs()['unidades-admin']??[]).find(r=>String(r['UNIDAD'])===unit);
+    return String(row?.['ENTIDAD']??this.session()?.entidad?.codigo??'0');
+  }
+  protected reportFilter(key:string,value:string):void {
+    if(this.reportGenerating())return;
+    this.reportFilters.update(old=>{
+      const next={...old,[key]:String(value??'')};
+      if(key==='unidadId'){next['oficinaId']='';next['responsableId']='';}
+      if(key==='grupoId')next['auxiliarId']='';
+      if(key==='oficinaId')next['responsableId']='';
+      if(['unidadId','grupoId','auxiliarId','oficinaId','responsableId'].includes(key))next['activoId']='';
+      return next;
+    });
+    this.reportResults.set(null);this.dismissMessage();
+  }
+  protected loadReportCatalogs():void {
+    this.reportFilters.set({unidadId:this.session()?.unidad?.codigo??''});this.reportResults.set(null);this.reportCatalogs.set({});this.reportDate.set(this.todayString());
+    this.reportCatalogLoading.set(true);
+    const requests:Record<string,import('rxjs').Observable<Row[]>>={};
+    for(const name of ['unidades-admin','grupos-contables','auxiliares','activos-fijos','oficinas','responsables'])requests[name]=this.http.get<Row[]>(this.apiBase+'/'+name);
+    forkJoin(requests).pipe(finalize(()=>this.reportCatalogLoading.set(false))).subscribe({next:data=>{
+      if(this.moduleKey()!=='reportes')return;
+      this.reportCatalogs.set(data);
+      const units=data['unidades-admin']??[];const current=this.reportFilters()['unidadId'];
+      if(!units.some(r=>String(r['UNIDAD'])===current))this.reportFilters.update(old=>({...old,unidadId:String((units.find(r=>r['UNIDAD']==='UEEA')??units[0])?.['UNIDAD']??'')}));
+    },error:err=>{if(this.moduleKey()==='reportes')this.errorMessage.set(this.readError(err,'No se pudieron cargar los filtros.'));}});
+  }
+  protected reportName(resource:string,id:unknown):string{
+    if(id==null||id==='')return '—';const row=(this.reportCatalogs()[resource]??[]).find(r=>this.getId(r)===String(id));return row?this.reportOptionName(row):String(id);
+  }
+  protected reportToday():void{this.reportDate.set(this.todayString());this.reportResults.set(null);}
   protected prepareReport():void {
-    const f=this.reportFilters(); const from=Number(f['desde']||0), to=Number(f['hasta']||0);
+    if(this.reportGenerating()||this.reportCatalogLoading())return;
+    this.dismissMessage();const f={...this.reportFilters()}; const from=Number(f['desde']||0), to=Number(f['hasta']||0);
     if(from && to && from>to){this.errorMessage.set('El año inicial no puede ser mayor al año final.');return;}
     if(!Number.isInteger(from)||!Number.isInteger(to)||from<0||to<0||from>9999||to>9999){this.errorMessage.set('Ingrese años válidos.');return;}
     this.reportResults.set(null);
-    this.loading.set(true);
-    this.http.get<Row[]>(this.apiBase+'/reportes/activos',{params:f}).pipe(finalize(()=>this.loading.set(false))).subscribe({next:list=>{
+    this.reportGenerating.set(true);
+    this.http.get<Row[]>(this.apiBase+'/reportes/activos',{params:f}).pipe(finalize(()=>this.reportGenerating.set(false))).subscribe({next:list=>{
       if(this.moduleKey()!=='reportes')return;
       this.reportResults.set(list);
       if(list.length)this.notify('Reporte generado correctamente. Registros encontrados: '+list.length+'.');else this.errorMessage.set('No se encontraron registros para los criterios seleccionados.');
@@ -296,8 +343,7 @@ export class HomePage {
   protected get reportTotal():number{return (this.reportResults()??[]).reduce((sum,row)=>sum+(Number(row['valorAdquisicion'])||0),0);}
   protected exportPreparedReport():void {
     const rows=this.reportResults(); if(!rows)return;
-    const columns=RESOURCES['activos-fijos'].columns;
-    const lines=[columns.map(c=>this.csvCell(c.label)).join(';'),...rows.map(row=>columns.map(c=>this.csvCell(this.formatValue(row[c.key],c.key))).join(';'))];
+    const lines=[['Código','Descripción','Unidad','Grupo','Auxiliar','Oficina','Responsable','Fecha de incorporación','Costo inicial'].map(c=>this.csvCell(c)).join(';'),...rows.map(row=>[row['codigo'],row['descripcion'],row['unidadId'],this.reportName('grupos-contables',row['grupoId']),this.reportName('auxiliares',row['auxiliarId']),this.reportName('oficinas',row['oficinaId']),this.reportName('responsables',row['responsableId']),row['fechaAdquisicion'],row['valorAdquisicion']].map(v=>this.csvCell(v)).join(';')),['TOTAL','','','','','','','',this.reportTotal].map(v=>this.csvCell(v)).join(';')];
     this.download(new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'}),'reporte-activos.csv');
     this.notify('Archivo CSV preparado. Se inició la descarga.');
   }
