@@ -25,7 +25,11 @@ public class ApiErrors {
    };
    campos.putIfAbsent(name,msg);
   }
-  String message=e.getBindingResult().getTarget() instanceof ActivoFijoController.Datos && campos.containsKey("descripcion") ? "El activo debe tener necesariamente una descripción." : "Revise los datos ingresados";
+  String message="Revise los datos ingresados";
+  if(e.getBindingResult().getTarget() instanceof ActivoFijoController.Datos){
+   if(campos.containsKey("codigo"))message="El codigo no puede quedar vacio";
+   else if(campos.containsKey("descripcion"))message="El activo debe tener necesariamente una descripción.";
+  }
   return ResponseEntity.badRequest().body(Map.of("status",400,"mensaje",message,"campos",campos));
  }
  @ExceptionHandler({HttpMessageNotReadableException.class,MethodArgumentTypeMismatchException.class})

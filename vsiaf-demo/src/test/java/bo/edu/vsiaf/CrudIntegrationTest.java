@@ -160,4 +160,11 @@ class CrudIntegrationTest {
   String t=token();
   mvc.perform(delete("/api/unidades-admin/0~UEEA").header("Authorization","Bearer "+t)).andExpect(status().isConflict());
  }
+ @Test void avisosDeActivoComoReferencia() throws Exception {
+  String t=token();
+  for(String body:java.util.List.of("{}", "{\"codigo\":\"   \",\"descripcion\":\"Prueba\"}")){
+   mvc.perform(post("/api/activos-fijos").header("Authorization","Bearer "+t).contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isBadRequest()).andExpect(jsonPath("$.mensaje").value("El codigo no puede quedar vacio"));
+  }
+  mvc.perform(post("/api/activos-fijos").header("Authorization","Bearer "+t).contentType(MediaType.APPLICATION_JSON).content("{\"codigo\":\"QA-AVISO\",\"descripcion\":\"\"}")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.mensaje").value("El activo debe tener necesariamente una descripción."));
+ }
 }
