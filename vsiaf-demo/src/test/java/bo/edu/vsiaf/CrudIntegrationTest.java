@@ -110,4 +110,13 @@ class CrudIntegrationTest {
   for(int[] v:values)mvc.perform(get("/api/grupos-contables/"+v[0])).andExpect(status().isOk()).andExpect(jsonPath("$.codigo").value(String.valueOf(v[1]))).andExpect(jsonPath("$.vidaUtil").value(v[2]));
   mvc.perform(get("/api/auxiliares/18")).andExpect(status().isOk()).andExpect(jsonPath("$.codigo").value("1")).andExpect(jsonPath("$.descripcion").value("AULAS"));
  }
+ @Test void todasLasOpcionesTienenAuxiliaresYSeFiltranPorGrupo() throws Exception {
+  for(int id=1;id<=39;id++){
+   var result=mvc.perform(get("/api/auxiliares").param("grupoId",String.valueOf(id))).andExpect(status().isOk()).andReturn();
+   var rows=mapper.readTree(result.getResponse().getContentAsString());
+   assertTrue(rows.size()>0,"Grupo sin auxiliares: "+id);
+   for(var row:rows)assertEquals(id,row.path("grupoId").asInt());
+  }
+  mvc.perform(get("/api/auxiliares").param("grupoId","1")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(8)).andExpect(jsonPath("$[0].descripcion").value("AULAS"));
+ }
 }

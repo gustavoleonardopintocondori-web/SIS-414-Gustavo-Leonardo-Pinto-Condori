@@ -19,7 +19,7 @@ public class AuxiliarController {
  @Schema(description="Campos provisionales de demostración; no son el esquema DBF oficial")
  public record Datos(@NotBlank String codigo, @NotBlank String descripcion, Long grupoId){}
  @GetMapping @Operation(summary="Auxiliar - Listar")
- public List<Map<String,Object>> listar(){return store.list(R);}
+ public List<Map<String,Object>> listar(@RequestParam(name="grupoId",required=false) Long grupoId){return store.list(R).stream().filter(row->grupoId==null||grupoId.toString().equals(Objects.toString(row.get("grupoId"),""))).sorted(Comparator.comparing(row->{String c=Objects.toString(row.get("codigo"),"");try{return String.format("%010d",Integer.parseInt(c));}catch(NumberFormatException e){return c;}})).toList();}
  @GetMapping("/{id}") @Operation(summary="Auxiliar - Obtener por id")
  public Map<String,Object> obtener(@PathVariable("id") long id){return store.find(R,id);}
  @PostMapping @ResponseStatus(HttpStatus.CREATED) @SecurityRequirement(name="demoBearer") @Operation(summary="Auxiliar - Nuevo")
