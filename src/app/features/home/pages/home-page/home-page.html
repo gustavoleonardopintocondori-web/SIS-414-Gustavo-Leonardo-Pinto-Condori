@@ -61,8 +61,8 @@
                 @for(row of auxiliaryGridRows;track getId(row)){
                   <tr [class.selected]="isSelected(row)||auxiliaryIsEditing(row)" (click)="!formOpen() && selectRow(row)">
                     @if(auxiliaryIsEditing(row)){
-                      <td><input aria-label="Código auxiliar" [ngModel]="formValues()['codigo']" (ngModelChange)="setField('codigo',$event)"/></td>
-                      <td><input aria-label="Nombre auxiliar" [ngModel]="formValues()['descripcion']" (ngModelChange)="setField('descripcion',$event)"/></td>
+                      <td><input aria-label="Código auxiliar automático" readonly tabindex="-1" [value]="formValues()['codigo'] ?? ''" title="Código generado automáticamente; no se puede modificar"/></td>
+                      <td><input aria-label="Nombre auxiliar" [disabled]="saving() || !!confirmation()" [ngModel]="formValues()['descripcion']" (ngModelChange)="setField('descripcion',$event)"/></td>
                     }@else{<td>{{row['codigo']}}</td><td>{{row['descripcion']}}</td>}
                   </tr>
                 }

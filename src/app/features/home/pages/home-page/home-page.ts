@@ -436,18 +436,21 @@ export class HomePage {
   protected auxiliaryIsEditing(row:Row):boolean{return this.inlineAuxiliary&&(this.editingId()===this.getId(row)||(this.editingId()===null&&row['id']==='__new_auxiliary__'));}
   protected get displayRows(): Row[] {
     const key = this.activeResource();
-    if (key === 'auxiliares' && this.moduleKey()==='grupos') return this.catalogId()?this.visibleRows().filter(row => String(row['grupoId']) === this.catalogId()).sort((a,b)=>String(a['codigo']??'').localeCompare(String(b['codigo']??''),'es',{numeric:true})):[];
+    if (key === 'auxiliares' && this.moduleKey()==='grupos') return this.catalogId()?this.visibleRows().filter(row => String(row['grupoId']) === this.catalogId()).sort((a,b)=>this.auxiliarySequence(a['codigo'])-this.auxiliarySequence(b['codigo'])||String(a['codigo']??'').localeCompare(String(b['codigo']??''),'es',{numeric:true})):[];
     if (key === 'responsables' && this.moduleKey()==='oficinas') return this.catalogId()?this.visibleRows().filter(row => String(row['oficinaId']) === this.catalogId()).sort((a,b)=>String(a['codigo']??'').localeCompare(String(b['codigo']??''),'es',{numeric:true})):[];
     return this.visibleRows();
+  }
+  private auxiliarySequence(code:unknown):number {
+    const match=/^(?:DEMO-A?)?(\d+)$/i.exec(String(code??'').trim());
+    const n=match?Number(match[1]):0;return Number.isSafeInteger(n)?n:0;
   }
   protected newAuxiliary(): void {
     if(this.formOpen()||this.saving()||this.confirmation())return;
     if(!this.catalogId()){this.errorMessage.set('Primero cree o seleccione un grupo contable.');return;}
-    const nextCode=1+Math.max(0,...this.displayRows.map(r=>Number(r['codigo'])).filter(Number.isFinite));
+    const nextCode=1+Math.max(0,...this.displayRows.map(r=>this.auxiliarySequence(r['codigo'])));
     if(this.activeResource()!=='auxiliares')this.selectResource('auxiliares');
     this.newRecord();
-    this.setField('grupoId',Number(this.catalogId()));
-    this.setField('codigo',String(nextCode));
+    this.formValues.update(v=>({...v,grupoId:Number(this.catalogId()),codigo:String(nextCode)}));
   }
   protected get inlineResponsible():boolean{return this.moduleKey()==='oficinas'&&this.activeResource()==='responsables'&&this.formOpen();}
   protected get responsibleGridRows():Row[]{return this.inlineResponsible&&this.editingId()===null?[...this.displayRows,{id:'__new_responsible__'}]:this.displayRows;}
@@ -698,6 +701,7 @@ export class HomePage {
 
   protected setField(key: string, value: unknown): void {
     if(!this.formOpen()||this.saving()||this.confirmation()||!this.currentResource.fields.some(f=>f.key===key))return;
+    if(this.activeResource()==='auxiliares'&&key!=='descripcion')return;
     this.formValues.update((current) => ({ ...current, [key]: value }));
   }
 
