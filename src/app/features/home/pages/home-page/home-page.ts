@@ -388,7 +388,7 @@ export class HomePage {
   protected get displayRows(): Row[] {
     const key = this.activeResource();
     if (key === 'auxiliares' && this.moduleKey()==='grupos') return this.catalogId()?this.visibleRows().filter(row => String(row['grupoId']) === this.catalogId()).sort((a,b)=>String(a['codigo']??'').localeCompare(String(b['codigo']??''),'es',{numeric:true})):[];
-    if (key === 'responsables' && this.catalogId()) return this.visibleRows().filter(row => String(row['oficinaId']) === this.catalogId());
+    if (key === 'responsables' && this.moduleKey()==='oficinas') return this.catalogId()?this.visibleRows().filter(row => String(row['oficinaId']) === this.catalogId()).sort((a,b)=>String(a['codigo']??'').localeCompare(String(b['codigo']??''),'es',{numeric:true})):[];
     return this.visibleRows();
   }
   protected newAuxiliary(): void {
@@ -399,11 +399,19 @@ export class HomePage {
     this.setField('grupoId',Number(this.catalogId()));
     this.setField('codigo',String(nextCode));
   }
+  protected get inlineResponsible():boolean{return this.moduleKey()==='oficinas'&&this.activeResource()==='responsables'&&this.formOpen();}
+  protected get responsibleGridRows():Row[]{return this.inlineResponsible&&this.editingId()===null?[...this.displayRows,{id:'__new_responsible__'}]:this.displayRows;}
+  protected responsibleIsEditing(row:Row):boolean{return this.inlineResponsible&&(this.editingId()===this.getId(row)||(this.editingId()===null&&row['id']==='__new_responsible__'));}
+  protected readonly responsibleColumns=['codigo','nombre','cargo','ci','expedido','estado'];
   protected newResponsible(): void {
     if(!this.catalogId()){this.errorMessage.set('Primero cree o seleccione una oficina.');return;}
-    this.selectResource('responsables');
+    const next=1+Math.max(0,...this.displayRows.map(r=>Number(r['codigo'])).filter(Number.isFinite));
+    if(this.activeResource()!=='responsables')this.selectResource('responsables');
     this.newRecord();
-    this.setField('oficinaId', this.catalogId() ? Number(this.catalogId()) : '');
+    this.setField('oficinaId',Number(this.catalogId()));
+    this.setField('codigo',String(next));
+    this.setField('estado',this.catalogRecord?.['estado']==='INACTIVO'?'INACTIVO':'ACTIVO');
+    this.setField('expedido','PTS');
   }
   protected readonly captions: Record<string,string> = { activos:'ADMINISTRACION DE ACTIVOS FIJOS', grupos:'GRUPOS CONTABLES', oficinas:'OFICINA', reportes:'REPORTES A MEDIDA', administradores:'ADMINISTRACION DE RECURSOS', respaldos:'COPIAS DE SEGURIDAD VSIAF', unidad:'ADMINISTRACION UNIDAD ADMINISTRATIVA', localizacion:'LOCALIZACION DE ARCHIVOS' };
 
@@ -448,10 +456,11 @@ export class HomePage {
   }
 
   protected changeStatus(resource:'oficinas'|'responsables',active:boolean):void {
+    if(this.formOpen()||this.saving())return;
     const row=resource==='oficinas'?this.catalogRecord:this.selectedRecord;
     if(!row){this.errorMessage.set('Seleccione un registro.');return;}
     const label=active?'activar':'inactivar';
-    this.ask('¿Desea '+label+' el registro seleccionado?',()=>this.http.put<Row>(this.apiBase+'/'+resource+'/'+encodeURIComponent(this.getId(row)),{...row,estado:active?'ACTIVO':'INACTIVO'}).subscribe({next:()=>{if(resource==='oficinas')this.loadCatalog('oficinas');else this.load();this.notify('Registro '+(active?'activado':'inactivado')+' correctamente.');},error:e=>this.errorMessage.set(this.readError(e,'No se pudo cambiar el estado.'))}));
+    this.ask('¿Desea '+label+' el registro seleccionado?',()=>{this.saving.set(true);this.http.put<Row>(this.apiBase+'/'+resource+'/'+encodeURIComponent(this.getId(row)),{...row,estado:active?'ACTIVO':'INACTIVO'}).pipe(finalize(()=>this.saving.set(false))).subscribe({next:()=>{if(resource==='oficinas')this.loadCatalog('oficinas',this.getId(row));else this.load(false,this.getId(row));this.notify('Registro '+(active?'activado':'inactivado')+' correctamente.');},error:e=>this.errorMessage.set(this.readError(e,'No se pudo cambiar el estado.'))});});
   }
   protected unavailable(label: string): void {
     this.dismissMessage();this.errorMessage.set(label + ': operación no disponible en la demostración académica. No se realizaron cambios.');
@@ -611,6 +620,7 @@ export class HomePage {
     for (const field of this.currentResource.fields) initial[field.key] = field.type === 'checkbox' ? false : '';
     if(this.activeResource()==='activos-fijos'){initial['unidadId']=this.session()?.unidad?.codigo ?? '';initial['fechaAdquisicion']=this.todayString();initial['valorAdquisicion']=0;initial['depAcuInicial']=0;}
     if(['oficinas','responsables'].includes(this.activeResource()))initial['estado']='ACTIVO';
+    if(this.activeResource()==='oficinas'){initial['unidadId']=this.session()?.unidad?.codigo??'';initial['codigo']=String(1+Math.max(0,...this.catalogRows().map(r=>Number(r['codigo'])).filter(Number.isFinite)));}
     if (this.activeResource() === 'unidades-admin') { initial['ENTIDAD'] = this.session()?.entidad?.codigo ?? 'DEMO'; initial['ESTADOUNI'] = 1; }
     this.formValues.set(initial);
     this.editingId.set(null);

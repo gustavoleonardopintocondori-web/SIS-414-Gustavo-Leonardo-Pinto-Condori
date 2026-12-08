@@ -85,9 +85,21 @@
       @case ('oficinas') {
         <div class="reference-banner">OFICINA</div>
         <div class="office-content">
-          <div class="office-top"><div class="office-fields"><label>Oficina <input readonly [value]="catalogRecord?.['codigo'] ?? ''"/><select [ngModel]="catalogId()" (ngModelChange)="pickCatalog($event)"><option value="">Seleccione</option>@for (row of catalogRows(); track getId(row)) {<option [value]="getId(row)">{{ row['nombre'] }}</option>}</select><input readonly [value]="catalogRecord?.['estado'] ?? ''"/></label><label>Observación <textarea readonly [value]="catalogRecord?.['observacion'] ?? ''"></textarea></label></div><div class="classic-actions vertical"><button type="button" (click)="openCatalogEditor('oficinas',false)">Nuevo</button><button type="button" (click)="openCatalogEditor('oficinas',true)" [disabled]="!catalogRecord">Modificar</button><button type="button" (click)="changeStatus('oficinas',true)" [disabled]="!catalogRecord">Activar</button><button type="button" (click)="changeStatus('oficinas',false)" [disabled]="!catalogRecord">Inactivar</button><button type="button" (click)="deleteCatalog('oficinas')" [disabled]="!catalogRecord || saving()">Eliminar</button></div></div>
-          <ng-container *ngTemplateOutlet="records"/>
-          <div class="classic-actions reference-buttons"><button type="button" (click)="changeStatus('responsables',true)" [disabled]="!selectedRecord">Activar</button><button type="button" (click)="changeStatus('responsables',false)" [disabled]="!selectedRecord">Inactivar</button><button type="button" (click)="newResponsible()">Nuevo</button><button type="button" (click)="editSelected()" [disabled]="!selectedRecord">Modificar</button><button type="button" (click)="deleteSelected()" [disabled]="!selectedRecord || saving()">Eliminar</button><button type="button" (click)="save()" [disabled]="!formOpen() || saving()">Guardar</button><button type="button" (click)="requestCloseForm()" [disabled]="!formOpen() || saving()">Deshacer</button><button type="button" (click)="closeModule()">Salir</button></div>
+          <div class="office-top"><div class="office-fields"><label>Oficina <input readonly [value]="catalogRecord?.['codigo'] ?? ''"/><select [disabled]="formOpen() || saving()" [ngModel]="catalogId()" (ngModelChange)="pickCatalog($event)"><option value="">Seleccione</option>@for (row of catalogRows(); track getId(row)) {<option [value]="getId(row)">{{row['nombre']}}</option>}</select><input readonly [value]="catalogRecord?.['estado'] ?? ''"/></label><label>Observación <textarea readonly [value]="catalogRecord?.['observacion'] ?? ''"></textarea></label></div>
+          <div class="classic-actions vertical office-buttons"><button type="button" (click)="openCatalogEditor('oficinas',false)" [disabled]="formOpen() || saving()">Nuevo</button><button type="button" (click)="openCatalogEditor('oficinas',true)" [disabled]="!catalogRecord || formOpen() || saving()">Modificar</button><button type="button" (click)="changeStatus('oficinas',true)" [disabled]="!catalogRecord || catalogRecord?.['estado']==='ACTIVO' || formOpen() || saving()">Activar</button><button type="button" (click)="changeStatus('oficinas',false)" [disabled]="!catalogRecord || catalogRecord?.['estado']==='INACTIVO' || formOpen() || saving()">Inactivar</button></div></div>
+          <div class="table-wrap responsible-grid"><table><thead><tr><th>Cod.</th><th>Responsable</th><th>Cargo</th><th>CI</th><th>Expedido</th><th>Estado</th></tr></thead><tbody>
+          @for(row of responsibleGridRows;track getId(row)){
+            <tr [class.selected]="isSelected(row)||responsibleIsEditing(row)" (click)="!formOpen() && selectRow(row)" (dblclick)="!formOpen() && editRow(row)">
+              @for(key of responsibleColumns;track key){<td>@if(responsibleIsEditing(row)){
+                @if(key==='estado'){<select aria-label="Estado" [ngModel]="formValues()[key]" (ngModelChange)="setField(key,$event)"><option value="ACTIVO">ACTIVO</option><option value="INACTIVO">INACTIVO</option></select>}
+                @else{<input [attr.aria-label]="key" [ngModel]="formValues()[key] ?? ''" (ngModelChange)="setField(key,$event)"/>}
+              }@else{ {{row[key]}} }</td>}
+            </tr>
+          }
+          @for(blank of fillerRows;track blank){<tr class="filler-row"><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>}
+          </tbody></table></div>
+          <div class="classic-actions reference-buttons office-bottom"><button type="button" (click)="changeStatus('responsables',true)" [disabled]="!selectedRecord || selectedRecord?.['estado']==='ACTIVO' || formOpen() || saving()">Activar</button><button type="button" (click)="changeStatus('responsables',false)" [disabled]="!selectedRecord || selectedRecord?.['estado']==='INACTIVO' || formOpen() || saving()">Inactivar</button><button type="button" (click)="newResponsible()" [disabled]="!catalogId() || formOpen() || saving() || loading()">Nuevo</button><button type="button" (click)="editSelected()" [disabled]="!selectedRecord || formOpen() || saving()">Modificar</button><button type="button" (click)="save()" [disabled]="!inlineResponsible || saving()">Guardar</button><button type="button" (click)="requestCloseForm()" [disabled]="!inlineResponsible || saving()">Deshacer</button><button type="button" (click)="closeModule()" [disabled]="saving()">Salir</button></div>
+          <p class="office-source-note">Réplica de práctica: los registros precargados son datos de demostración.</p>
         </div>
       }
       @case ('reportes') {
@@ -206,7 +218,7 @@
     <ng-container *ngTemplateOutlet="records"/>
     <div class="classic-actions"><button type="button" (click)="newRecord()" [disabled]="currentResource.readOnly">Nuevo</button><button type="button" (click)="editSelected()" [disabled]="!selectedRecord || currentResource.readOnly">Modificar</button><button type="button" (click)="deleteSelected()" [disabled]="!selectedRecord || currentResource.readOnly">Eliminar</button><button type="button" (click)="exportCsv()">Exportar CSV</button></div>
   </ng-template>
-  @if (formOpen() && !inlineAsset && !inlineAuxiliary) {
+  @if (formOpen() && !inlineAsset && !inlineAuxiliary && !inlineResponsible) {
     <div class="form-backdrop">
       <section class="form-window" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
         <header>
