@@ -106,7 +106,7 @@ class CrudIntegrationTest {
   mvc.perform(delete("/api/activos-fijos/"+row.path("id").asText()).header("Authorization","Bearer "+t)).andExpect(status().isNoContent());
  }
  @Test void codigosYVidasObservados() throws Exception {
-  int[][] values={{1,1,40},{12,11,4},{17,16,20},{23,22,5},{28,27,8},{34,33,10},{39,40,0}};
+  int[][] values={{1,1,40},{12,12,4},{17,17,20},{23,23,5},{28,28,8},{34,34,10},{39,40,0}};
   for(int[] v:values)mvc.perform(get("/api/grupos-contables/"+v[0])).andExpect(status().isOk()).andExpect(jsonPath("$.codigo").value(String.valueOf(v[1]))).andExpect(jsonPath("$.vidaUtil").value(v[2]));
   mvc.perform(get("/api/auxiliares/18")).andExpect(status().isOk()).andExpect(jsonPath("$.codigo").value("1")).andExpect(jsonPath("$.descripcion").value("AULAS"));
  }
@@ -149,7 +149,7 @@ class CrudIntegrationTest {
  @Test void reportesConDatosYFiltrosCombinados() throws Exception {
   mvc.perform(get("/api/reportes/activos")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(20));
   mvc.perform(get("/api/reportes/activos").param("unidadId","UEEA")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(19));
-  mvc.perform(get("/api/reportes/activos").param("unidadId","UEEA").param("grupoId","8").param("auxiliarId","8").param("oficinaId","2").param("responsableId","9")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].codigo").value("DEMO-AF-019"));
+  mvc.perform(get("/api/reportes/activos").param("unidadId","UEEA").param("grupoId","8").param("auxiliarId","8").param("oficinaId","2").param("responsableId","9")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].codigo").value("019"));
   mvc.perform(get("/api/reportes/activos").param("activoId","19").param("desde","2026").param("hasta","2026")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
   mvc.perform(get("/api/reportes/activos").param("desde","2026").param("hasta","2024")).andExpect(status().isBadRequest());
  }
@@ -212,5 +212,16 @@ class CrudIntegrationTest {
   mvc.perform(post("/api/auxiliares").header("Authorization","Bearer "+t).contentType(MediaType.APPLICATION_JSON).content("{\"descripcion\":\"qa editado\",\"grupoId\":9}")).andExpect(status().isConflict());
   mvc.perform(delete(path).header("Authorization","Bearer "+t)).andExpect(status().isNoContent());
   mvc.perform(delete("/api/auxiliares/"+second.path("id").asText()).header("Authorization","Bearer "+t)).andExpect(status().isNoContent());
+ }
+ @Test void codigosInicialesSinPrefijoYUnicos() throws Exception {
+  for(String resource:java.util.List.of("grupos-contables","auxiliares","activos-fijos","responsables","estados","organismos-financiadores")){
+   var result=mvc.perform(get("/api/"+resource)).andExpect(status().isOk()).andReturn();
+   var rows=mapper.readTree(result.getResponse().getContentAsString());
+   var keys=new java.util.HashSet<String>();
+   for(var row:rows){
+    assertFalse(row.path("codigo").asText().contains("DEMO"),resource);
+    assertTrue(keys.add(row.path("grupoId").asText("")+"|"+row.path("oficinaId").asText("")+"|"+row.path("unidadId").asText("")+"|"+row.path("codigo").asText()),resource);
+   }
+  }
  }
 }
