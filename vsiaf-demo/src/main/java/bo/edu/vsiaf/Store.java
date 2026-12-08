@@ -26,6 +26,20 @@ class Store {
   if(jdbc.update("UPDATE demo_records SET contenido=? WHERE recurso=? AND id=?",encode(data),r,id)==0)throw new ResponseStatusException(HttpStatus.NOT_FOUND);
   return find(r,id);
  }
+ @org.springframework.transaction.annotation.Transactional
+ synchronized Map<String,Object> transferAsset(long id,String destino,String fecha,String motivo){
+  Map<String,Object> asset=find("activos-fijos",id);
+  if(jdbc.queryForObject("SELECT COUNT(*) FROM unidadadmin WHERE UNIDAD=? AND ESTADOUNI=1",Integer.class,destino)!=1)
+   throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Seleccione una unidad administrativa activa y no ambigua.");
+  String origen=Objects.toString(asset.get("unidadId"),"");
+  if(origen.equals(destino))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"El activo ya pertenece a esa unidad.");
+  Map<String,Object> movement=new LinkedHashMap<>();
+  movement.put("activoId",id);movement.put("unidadOrigen",origen);movement.put("unidadDestino",destino);movement.put("fecha",fecha);movement.put("motivo",motivo);
+  create("transferencias",movement);
+  asset.put("unidadId",destino);
+  asset.put("oficinaId",null);asset.put("responsableId",null);asset.put("cargo","");
+  return update("activos-fijos",id,asset);
+ }
  private boolean referenced(String resource,String field,long id){
   return list(resource).stream().anyMatch(row->String.valueOf(id).equals(String.valueOf(row.get(field))));
  }

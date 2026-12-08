@@ -81,4 +81,18 @@ class CrudIntegrationTest {
   mvc.perform(put(path).header("Authorization","Bearer "+t).contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(data))).andExpect(status().isOk()).andExpect(jsonPath("$.aprobado").value(true)).andExpect(jsonPath("$.descripcion").value("Ficha actualizada"));
   mvc.perform(delete(path).header("Authorization","Bearer "+t)).andExpect(status().isNoContent());
  }
+ @Test void reporteYTransferenciaActualizanFicha() throws Exception {
+  String t=token();
+  var unit=create("unidades-admin",Map.of("ENTIDAD","QAT","UNIDAD","QT001","DESCRIP","Unidad destino","CIUDAD","La Paz","ESTADOUNI",1),t);
+  var data=Map.<String,Object>of("codigo","QA-TR","descripcion","Activo traslado","fechaAdquisicion","2026-01-01","unidadId","ORIG");
+  var asset=create("activos-fijos",data,t);String id=asset.path("id").asText();
+  mvc.perform(get("/api/reportes/activos").param("activoId",id).param("desde","2026")).andExpect(status().isOk()).andExpect(jsonPath("$[0].codigo").value("QA-TR"));
+  mvc.perform(post("/api/activos-fijos/"+id+"/transferir").header("Authorization","Bearer "+t).contentType(MediaType.APPLICATION_JSON).content("{\"unidadDestino\":\"QT001\",\"fecha\":\"2026-12-08\"}")).andExpect(status().isOk()).andExpect(jsonPath("$.unidadId").value("QT001"));
+  mvc.perform(get("/api/reportes/activos").param("activoId",id).param("unidadId","QT001")).andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(Integer.parseInt(id)));
+  mvc.perform(post("/api/activos-fijos").header("Authorization","Bearer "+t).contentType(MediaType.APPLICATION_JSON).content("{\"codigo\":\"QA-ERROR\",\"descripcion\":\"\"}")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.mensaje").value("El activo debe tener necesariamente una descripción."));
+  var movements=mapper.readTree(mvc.perform(get("/api/transferencias")).andReturn().getResponse().getContentAsString());
+  for(var m:movements)if(m.path("activoId").asText().equals(id))mvc.perform(delete("/api/transferencias/"+m.path("id").asText()).header("Authorization","Bearer "+t)).andExpect(status().isNoContent());
+  mvc.perform(delete("/api/activos-fijos/"+id).header("Authorization","Bearer "+t)).andExpect(status().isNoContent());
+  mvc.perform(delete("/api/unidades-admin/"+unit.path("id").asText()).header("Authorization","Bearer "+t)).andExpect(status().isNoContent());
+ }
 }

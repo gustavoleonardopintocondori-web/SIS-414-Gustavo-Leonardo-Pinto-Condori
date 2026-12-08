@@ -25,7 +25,8 @@ public class ApiErrors {
    };
    campos.putIfAbsent(name,msg);
   }
-  return ResponseEntity.badRequest().body(Map.of("status",400,"mensaje","Revise los datos ingresados","campos",campos));
+  String message=e.getBindingResult().getTarget() instanceof ActivoFijoController.Datos && campos.containsKey("descripcion") ? "El activo debe tener necesariamente una descripción." : "Revise los datos ingresados";
+  return ResponseEntity.badRequest().body(Map.of("status",400,"mensaje",message,"campos",campos));
  }
  @ExceptionHandler({HttpMessageNotReadableException.class,MethodArgumentTypeMismatchException.class})
  public ResponseEntity<Map<String,Object>> formato(Exception e){

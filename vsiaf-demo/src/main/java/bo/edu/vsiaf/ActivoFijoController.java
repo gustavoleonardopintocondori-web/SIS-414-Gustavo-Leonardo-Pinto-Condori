@@ -29,6 +29,11 @@ public class ActivoFijoController {
  @DeleteMapping("/{id}") @ResponseStatus(HttpStatus.NO_CONTENT) @SecurityRequirement(name="demoBearer") @Operation(summary="ActivoFijo - Eliminar (demo)")
  public void eliminar(@PathVariable("id") long id){store.delete(R,id);}
  
+ public record Traslado(@NotBlank String unidadDestino,String fecha,String motivo){}
+ @PostMapping("/{id}/transferir") @SecurityRequirement(name="demoBearer") @Operation(summary="Transferir activo a otra unidad (demo)")
+ public Map<String,Object> transferir(@PathVariable("id") long id,@Valid @RequestBody Traslado data){
+  return store.transferAsset(id,data.unidadDestino(),data.fecha(),data.motivo());
+ }
  @GetMapping("/{id}/ficha") @Operation(summary="Ficha del activo fijo (datos registrados)")
  public Map<String,Object> ficha(@PathVariable("id") long id){return store.find(R,id);}
  @GetMapping("/{id}/anterior") @Operation(summary="Anterior")
