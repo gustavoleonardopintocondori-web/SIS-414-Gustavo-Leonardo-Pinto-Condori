@@ -209,6 +209,7 @@ const MODULES: ModuleDef[] = [
   { key: 'grupos', title: 'Grupos y auxiliares', subtitle: 'Catálogos contables y clasificación de activos.', resources: ['grupos-contables', 'auxiliares', 'cuentas-partidas', 'objetos-gasto'] },
   { key: 'oficinas', title: 'Oficinas y responsables', subtitle: 'Administración de oficinas, responsables y departamentos.', resources: ['oficinas', 'responsables', 'departamentos'] },
   { key: 'reportes', title: 'Generar reportes', subtitle: 'Consulta de reportes guardados y exportación de resultados.', resources: ['reportes', 'generar-reportes'] },
+  { key: 'admin-reportes', title: 'Administración de reportes', subtitle: 'Definiciones de reportes de práctica.', resources: ['reportes'] },
   { key: 'administradores', title: 'Administradores', subtitle: 'Usuarios del sistema y asignaciones por organización.', resources: ['usuarios', 'org-user'] },
   { key: 'respaldos', title: 'Respaldos de base de datos', subtitle: 'Creación, consulta y exportación de respaldos de demostración.', resources: ['respaldos'] },
   { key: 'unidad', title: 'Administrar unidad', subtitle: 'Entidades, unidades administrativas y su estructura.', resources: ['unidades-admin', 'entidades', 'estructuras-entidad', 'configuraciones'] },
@@ -350,7 +351,8 @@ export class HomePage {
   private readDirectory():string {try{return localStorage.getItem('vsiaf-demo-directory')||'C:\\vsiaf\\';}catch{return 'C:\\vsiaf\\';}}
   protected saveDirectory():void {
     const path=this.directory().trim();if(!path){this.errorMessage.set('Ingrese el directorio.');return;}
-    try{localStorage.setItem('vsiaf-demo-directory',path);this.successMessage.set('Directorio de referencia guardado en este navegador. La conexión real de la API no cambia.');}catch{this.errorMessage.set('No se pudo guardar la preferencia.');}
+    if(this.saving())return;this.saving.set(true);this.dismissMessage();
+    this.http.put<Row>(this.apiBase+'/localizacion-bd/1',{directorio:path}).pipe(finalize(()=>this.saving.set(false))).subscribe({next:row=>{this.rows.set([row]);this.directory.set(String(row['directorio']));this.notify('Directorio de referencia guardado correctamente.');},error:e=>this.errorMessage.set(this.readError(e,'No se pudo guardar el directorio.'))});
   }
   protected chooseDirectory(event:Event):void {const files=(event.target as HTMLInputElement).files;const path=files?.[0]?.webkitRelativePath;if(path)this.directory.set(path.split('/')[0]);}
 
@@ -460,7 +462,7 @@ export class HomePage {
     this.setField('estado',this.catalogRecord?.['estado']==='INACTIVO'?'INACTIVO':'ACTIVO');
     this.setField('expedido','PTS');
   }
-  protected readonly captions: Record<string,string> = { activos:'ADMINISTRACION DE ACTIVOS FIJOS', grupos:'GRUPOS CONTABLES', oficinas:'OFICINA', reportes:'REPORTES A MEDIDA', administradores:'ADMINISTRACION DE RECURSOS', respaldos:'COPIAS DE SEGURIDAD VSIAF', unidad:'ADMINISTRACION UNIDAD ADMINISTRATIVA', localizacion:'LOCALIZACION DE ARCHIVOS' };
+  protected readonly captions: Record<string,string> = { activos:'ADMINISTRACION DE ACTIVOS FIJOS', grupos:'GRUPOS CONTABLES', oficinas:'OFICINA', reportes:'REPORTES A MEDIDA', 'admin-reportes':'ADMINISTRACION DE REPORTES', administradores:'ADMINISTRACION DE RECURSOS', respaldos:'COPIAS DE SEGURIDAD VSIAF', unidad:'ADMINISTRACION UNIDAD ADMINISTRATIVA', localizacion:'LOCALIZACION DE ARCHIVOS' };
 
   protected selectUnit(): void {
     const row = this.selectedRecord;
@@ -642,6 +644,7 @@ export class HomePage {
       next: (data) => {
         if (this.activeResource() !== def.endpoint || !this.moduleKey()) return;
         this.rows.set(Array.isArray(data) ? data : []);
+        if(def.endpoint==='localizacion-bd'&&data?.[0]?.['directorio'])this.directory.set(String(data[0]['directorio']));
         const selected=preferred??this.selectedId();
         const found=this.displayRows.find(row=>this.getId(row)===selected)??this.displayRows[0];
         this.selectedId.set(found?this.getId(found):null);
@@ -811,10 +814,10 @@ export class HomePage {
     if (this.saving()) return;
     const name = this.backupDescription().trim() || `Respaldo ${new Date().toLocaleString()}`;
     this.saving.set(true);
-    this.http.post<Row>(`${this.apiBase}/respaldos/respaldar`, { nombre: name }).pipe(finalize(() => this.saving.set(false))).subscribe({
-      next: () => {
+    this.http.post<Row>(`${this.apiBase}/respaldos/respaldar`, { nombre: name, usuario:this.session()?.usuario??'demo' }).pipe(finalize(() => this.saving.set(false))).subscribe({
+      next: (saved) => {
         this.backupCreating.set(false);
-        this.selectResource('respaldos');
+        this.load(false,this.getId(saved));
         this.notify('La copia de seguridad de los datos de prueba fue creada correctamente.');
       },
       error: (error) => this.errorMessage.set(this.readError(error, 'No se pudo crear el respaldo.')),

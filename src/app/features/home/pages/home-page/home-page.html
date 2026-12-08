@@ -1,5 +1,5 @@
 @if (moduleKey()) {
-<section class="workspace" [class.reference-asset]="moduleKey() === 'activos' && activeResource() === 'activos-fijos'" [class.reference-group]="moduleKey() === 'grupos'" [class.reference-office]="moduleKey() === 'oficinas'" [class.reference-report]="moduleKey() === 'reportes'" [class.reference-admin]="moduleKey() === 'administradores'" [class.reference-unit]="moduleKey() === 'unidad'" [class.reference-location]="moduleKey() === 'localizacion'" [class.reference-backup]="moduleKey() === 'respaldos'">
+<section class="workspace" [class.reference-asset]="moduleKey() === 'activos' && activeResource() === 'activos-fijos'" [class.reference-group]="moduleKey() === 'grupos'" [class.reference-office]="moduleKey() === 'oficinas'" [class.reference-report]="moduleKey() === 'reportes' || moduleKey() === 'admin-reportes'" [class.reference-admin]="moduleKey() === 'administradores'" [class.reference-unit]="moduleKey() === 'unidad'" [class.reference-location]="moduleKey() === 'localizacion'" [class.reference-backup]="moduleKey() === 'respaldos'">
   <header class="classic-title"><span>{{ captions[moduleKey()] }}</span><button type="button" class="module-close" aria-label="Cerrar ventana" (click)="closeModule()">×</button></header>
   <div class="classic-body">
     @if (moduleKey() !== 'unidad' && moduleKey() !== 'localizacion' && moduleKey() !== 'administradores' && moduleKey() !== 'respaldos') {<div class="classic-unit">UNIDAD: {{ session()?.unidad?.codigo || '—' }} {{ session()?.unidad?.nombre || '' }} <small>Réplica académica</small></div>}
@@ -122,6 +122,10 @@
           @if(reportResults(); as results){<fieldset class="report-preview"><legend>Reporte de activos — demostración ({{results.length}} registros)</legend><p>Unidad: {{reportFilters()['unidadId'] || 'Consolidado'}} · Fecha de consulta: {{reportDate()}}. No incluye cálculo oficial de UFV.</p><div class="table-wrap"><table><thead><tr><th>Código</th><th>Descripción</th><th>Unidad</th><th>Grupo</th><th>Oficina</th><th>Responsable</th><th>Fecha incorporación</th><th>Costo inicial (Bs)</th></tr></thead><tbody>@for(row of results;track getId(row)){<tr><td>{{row['codigo']}}</td><td>{{row['descripcion']}}</td><td>{{row['unidadId']}}</td><td>{{reportName('grupos-contables',row['grupoId'])}}</td><td>{{reportName('oficinas',row['oficinaId'])}}</td><td>{{reportName('responsables',row['responsableId'])}}</td><td>{{row['fechaAdquisicion']}}</td><td>{{row['valorAdquisicion'] | number:'1.2-2'}}</td></tr>}</tbody><tfoot><tr><th colspan="7">Total costo inicial</th><th>{{reportTotal | number:'1.2-2'}}</th></tr></tfoot></table></div><div class="classic-actions"><button type="button" (click)="exportPreparedReport()">Exportar CSV</button><button type="button" (click)="printTable()">Imprimir</button><button type="button" (click)="reportResults.set(null)">Cerrar reporte</button></div></fieldset>}
         </div>
       }
+      @case ('admin-reportes') {
+        <div class="reference-banner">ADMINISTRACION DE REPORTES</div>
+        <div class="report-content"><ng-container *ngTemplateOutlet="generic"/><div class="classic-actions reference-buttons"><button type="button" (click)="closeModule()">Salir</button></div></div>
+      }
       @case ('administradores') {
         <div class="reference-banner">ADMINISTRACION DE RECURSOS</div>
         <div class="admin-content">
@@ -153,7 +157,7 @@
             </fieldset></div>
           </div>
           <div class="classic-actions reference-buttons backup-actions">
-            <button type="button" (click)="requestBackup()">Respaldar</button><button type="button" (click)="unavailable('Restaurar')">Restaurar</button><button type="button" (click)="exportBackup()" [disabled]="!selectedRecord">Copiar a ...</button><button type="button" (click)="unavailable('Copiar de')">Copiar de ...</button><button type="button" (click)="deleteSelected()" [disabled]="!selectedRecord">Borrar</button><button type="button" (click)="closeModule()">Salir</button>
+            <button type="button" (click)="requestBackup()" [disabled]="saving() || backupCreating()">Respaldar</button><button type="button" (click)="unavailable('Restaurar')">Restaurar</button><button type="button" (click)="exportBackup()" [disabled]="!selectedRecord || saving()">Copiar a ...</button><button type="button" (click)="unavailable('Copiar de')">Copiar de ...</button><button type="button" (click)="deleteSelected()" [disabled]="!selectedRecord">Borrar</button><button type="button" (click)="closeModule()">Salir</button>
           </div>
           <small class="backup-note">Réplica académica · copias JSON de datos de prueba.</small>
         </div>
@@ -169,10 +173,10 @@
       }
       @case ('localizacion') {
         <div class="reference-banner">LOCALIZACION DE ARCHIVOS</div>
-        <div class="location-content"><fieldset><legend>Directorio donde se encuentra la Base de Datos</legend><label>Directorio: <input [ngModel]="directory()" (ngModelChange)="directory.set($event)"/><button type="button" (click)="directoryPicker.click()">...</button><input #directoryPicker type="file" webkitdirectory hidden (change)="chooseDirectory($event)"/></label></fieldset><div class="classic-actions reference-buttons"><button type="button" (click)="saveDirectory()">Grabar</button><button type="button" (click)="closeModule()">Salir</button></div><small>Directorio de referencia local; la API web permanece sin cambios.</small></div>
+        <div class="location-content"><fieldset><legend>Directorio donde se encuentra la Base de Datos</legend><label>Directorio: <input [ngModel]="directory()" (ngModelChange)="directory.set($event)"/><button type="button" (click)="directoryPicker.click()">...</button><input #directoryPicker type="file" webkitdirectory hidden (change)="chooseDirectory($event)"/></label></fieldset><div class="classic-actions reference-buttons"><button type="button" (click)="saveDirectory()" [disabled]="saving() || loading()">Grabar</button><button type="button" (click)="closeModule()">Salir</button></div><fieldset><legend>Conexión actual de la base de datos</legend>@if(rows()[0];as db){<p>Motor: {{db['motor']}}</p><p>Estado: {{db['estado']}}</p><p>Persistencia: {{db['persistencia']}}</p><p>Servidor: {{db['url']}}</p>}@else{<p>Consultando conexión...</p>}</fieldset><small>Directorio de referencia compartido con Render; no modifica la conexión real.</small></div>
       }
     }
-    @if (!referenceCatalog && !['reportes','administradores','unidad','localizacion','respaldos'].includes(moduleKey()) && !(moduleKey() === 'activos' && activeResource() === 'activos-fijos')) {<div class="classic-actions end"><button type="button" (click)="closeModule()">Salir</button></div>}
+    @if (!referenceCatalog && !['reportes','admin-reportes','administradores','unidad','localizacion','respaldos'].includes(moduleKey()) && !(moduleKey() === 'activos' && activeResource() === 'activos-fijos')) {<div class="classic-actions end"><button type="button" (click)="closeModule()">Salir</button></div>}
   </div>
   <ng-template #records>
         <div class="table-wrap">

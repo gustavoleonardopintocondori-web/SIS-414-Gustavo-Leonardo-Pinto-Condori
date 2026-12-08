@@ -57,6 +57,7 @@ export class Layout {
     { label: 'Grupos y Auxiliares', mnemonic: 0, slug: 'grupos' },
     { label: 'Oficinas y Responsables', mnemonic: 0, slug: 'oficinas' },
     { label: 'Generar Reportes', mnemonic: 8, slug: 'reportes' },
+    { label: 'Administración de Reportes', mnemonic: 0, slug: 'admin-reportes' },
     { label: 'Administradores', mnemonic: 1, slug: 'administradores' },
     { label: 'Iniciar sesión', mnemonic: 0, action: 'logout' },
     { label: 'Respaldos BD', mnemonic: 10, slug: 'respaldos' },
@@ -74,7 +75,14 @@ export class Layout {
     this.sidebarOpen.update((open) => !open);
   }
 
+  protected canOpenWindow():boolean {
+    if(this.active()){this.sidebarOpen.set(false);this.notice.set('Debe salir de la ventana actual antes de abrir otra.');return false;}
+    return !this.aboutOpen()&&!this.loginOpen()&&!this.backupQuestion()&&!this.exitQuestion()&&!this.notice();
+  }
+  protected openAbout():void{if(this.canOpenWindow())this.aboutOpen.set(true);}
+  protected requestExit():void{if(this.canOpenWindow())this.exitQuestion.set(true);}
   protected select(item: MenuItem): void {
+    if(!this.canOpenWindow())return;
     this.loginNotice.set('');
     if (item.action === 'logout') {
       this.sidebarOpen.set(false); this.loginOpen.set(true);
