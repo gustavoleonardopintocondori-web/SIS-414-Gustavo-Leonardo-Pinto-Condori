@@ -146,4 +146,11 @@ class CrudIntegrationTest {
    }
   }
  }
+ @Test void reportesConDatosYFiltrosCombinados() throws Exception {
+  mvc.perform(get("/api/reportes/activos")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(20));
+  mvc.perform(get("/api/reportes/activos").param("unidadId","UEEA")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(19));
+  mvc.perform(get("/api/reportes/activos").param("unidadId","UEEA").param("grupoId","8").param("auxiliarId","8").param("oficinaId","2").param("responsableId","9")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].codigo").value("DEMO-AF-019"));
+  mvc.perform(get("/api/reportes/activos").param("activoId","19").param("desde","2026").param("hasta","2026")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+  mvc.perform(get("/api/reportes/activos").param("desde","2026").param("hasta","2024")).andExpect(status().isBadRequest());
+ }
 }

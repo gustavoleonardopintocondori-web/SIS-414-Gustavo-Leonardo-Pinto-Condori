@@ -25,7 +25,7 @@ public class GrupoContableController {
  @PostMapping @ResponseStatus(HttpStatus.CREATED) @SecurityRequirement(name="demoBearer") @Operation(summary="GrupoContable - Nuevo")
  public synchronized Map<String,Object> crear(@Valid @RequestBody Datos data){validate(data,null);return store.create(R,data);}
  @PutMapping("/{id}") @SecurityRequirement(name="demoBearer") @Operation(summary="GrupoContable - Modificar")
- public synchronized Map<String,Object> modificar(@PathVariable("id") long id,@Valid @RequestBody Datos data){validate(data,id);return store.update(R,id,data);}
+ public synchronized Map<String,Object> modificar(@PathVariable("id") long id,@Valid @RequestBody Datos data){validate(data,id);var old=store.find(R,id);var body=new LinkedHashMap<String,Object>();body.put("codigo",data.codigo());body.put("descripcion",data.descripcion());body.put("vidaUtil",data.vidaUtil());body.put("observ",data.observ());body.put("depreciar",data.depreciar());body.put("actualizar",data.actualizar());if(old.containsKey("codigoReporte"))body.put("codigoReporte",old.get("codigoReporte"));return store.update(R,id,body);}
  private void validate(Datos d,Long id){if(store.list(R).stream().anyMatch(row->!Objects.equals(id,((Number)row.get("id")).longValue())&&d.codigo().trim().equalsIgnoreCase(Objects.toString(row.get("codigo"),"").trim())))throw new ResponseStatusException(HttpStatus.CONFLICT,"Ya existe un grupo con ese código.");}
  @DeleteMapping("/{id}") @ResponseStatus(HttpStatus.NO_CONTENT) @SecurityRequirement(name="demoBearer") @Operation(summary="GrupoContable - Eliminar (demo)")
  public void eliminar(@PathVariable("id") long id){store.delete(R,id);}
