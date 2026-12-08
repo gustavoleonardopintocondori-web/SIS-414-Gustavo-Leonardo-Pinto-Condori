@@ -17,6 +17,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 class ConfiguracionesCatalogController {
  private final Store store; private final ObjectMapper mapper;
  ConfiguracionesCatalogController(Store store,ObjectMapper mapper){this.store=store;this.mapper=mapper;}
+ @io.swagger.v3.oas.annotations.media.Schema(name="ConfiguracionesCatalogControllerDatos")
  public record Datos(@NotBlank String entidad, String descEnt, @NotBlank String unidad, String descUni, String usuario){}
  private Map<String,Object> body(Datos data){var m=mapper.convertValue(data,new TypeReference<LinkedHashMap<String,Object>>(){});m.remove("psw");return m;}
  @GetMapping @Operation(summary="Listar Configuraciones") public List<Map<String,Object>> listar(){return store.list("configuraciones");}
@@ -31,6 +32,7 @@ class ConfiguracionesCatalogController {
 class CuentasPartidasCatalogController {
  private final Store store; private final ObjectMapper mapper;
  CuentasPartidasCatalogController(Store store,ObjectMapper mapper){this.store=store;this.mapper=mapper;}
+ @io.swagger.v3.oas.annotations.media.Schema(name="CuentasPartidasCatalogControllerDatos")
  public record Datos(@NotNull Integer codCont, @NotBlank String partida, @NotNull Integer gestion){}
  private Map<String,Object> body(Datos data){var m=mapper.convertValue(data,new TypeReference<LinkedHashMap<String,Object>>(){});m.remove("psw");return m;}
  @GetMapping @Operation(summary="Listar Cuentas y partidas") public List<Map<String,Object>> listar(){return store.list("cuentas-partidas");}
@@ -45,6 +47,7 @@ class CuentasPartidasCatalogController {
 class DatosAuxiliaresCatalogController {
  private final Store store; private final ObjectMapper mapper;
  DatosAuxiliaresCatalogController(Store store,ObjectMapper mapper){this.store=store;this.mapper=mapper;}
+ @io.swagger.v3.oas.annotations.media.Schema(name="DatosAuxiliaresCatalogControllerDatos")
  public record Datos(@NotBlank String data){}
  private Map<String,Object> body(Datos data){var m=mapper.convertValue(data,new TypeReference<LinkedHashMap<String,Object>>(){});m.remove("psw");return m;}
  @GetMapping @Operation(summary="Listar Datos auxiliares") public List<Map<String,Object>> listar(){return store.list("data");}
@@ -59,6 +62,7 @@ class DatosAuxiliaresCatalogController {
 class DepartamentosCatalogController {
  private final Store store; private final ObjectMapper mapper;
  DepartamentosCatalogController(Store store,ObjectMapper mapper){this.store=store;this.mapper=mapper;}
+ @io.swagger.v3.oas.annotations.media.Schema(name="DepartamentosCatalogControllerDatos")
  public record Datos(@NotNull Integer codigo, @NotBlank String descripcion, String sigla){}
  private Map<String,Object> body(Datos data){var m=mapper.convertValue(data,new TypeReference<LinkedHashMap<String,Object>>(){});m.remove("psw");return m;}
  @GetMapping @Operation(summary="Listar Departamentos") public List<Map<String,Object>> listar(){return store.list("departamentos");}
@@ -73,6 +77,7 @@ class DepartamentosCatalogController {
 class EstructurasEntidadCatalogController {
  private final Store store; private final ObjectMapper mapper;
  EstructurasEntidadCatalogController(Store store,ObjectMapper mapper){this.store=store;this.mapper=mapper;}
+ @io.swagger.v3.oas.annotations.media.Schema(name="EstructurasEntidadCatalogControllerDatos")
  public record Datos(@NotNull Integer gestion, @NotNull Integer sectorEnt, @NotNull Integer subsecEnt, @NotNull Integer areaEnt, @NotNull Integer subareaEnt, @NotNull Integer nivelInst, @NotBlank String desEstruc, String siglaEstru, String apropiable){}
  private Map<String,Object> body(Datos data){var m=mapper.convertValue(data,new TypeReference<LinkedHashMap<String,Object>>(){});m.remove("psw");return m;}
  @GetMapping @Operation(summary="Listar Estructuras de entidad") public List<Map<String,Object>> listar(){return store.list("estructuras-entidad");}
@@ -87,6 +92,7 @@ class EstructurasEntidadCatalogController {
 class ObjetosGastoCatalogController {
  private final Store store; private final ObjectMapper mapper;
  ObjetosGastoCatalogController(Store store,ObjectMapper mapper){this.store=store;this.mapper=mapper;}
+ @io.swagger.v3.oas.annotations.media.Schema(name="ObjetosGastoCatalogControllerDatos")
  public record Datos(@NotNull Integer gestion, @NotBlank String partida, @NotBlank String descrip){}
  private Map<String,Object> body(Datos data){var m=mapper.convertValue(data,new TypeReference<LinkedHashMap<String,Object>>(){});m.remove("psw");return m;}
  @GetMapping @Operation(summary="Listar Objetos de gasto") public List<Map<String,Object>> listar(){return store.list("objetos-gasto");}
@@ -101,6 +107,7 @@ class ObjetosGastoCatalogController {
 class ReportesGuardadosCatalogController {
  private final Store store; private final ObjectMapper mapper;
  ReportesGuardadosCatalogController(Store store,ObjectMapper mapper){this.store=store;this.mapper=mapper;}
+ @io.swagger.v3.oas.annotations.media.Schema(name="ReportesGuardadosCatalogControllerDatos")
  public record Datos(@NotBlank String reportName, String contents, @NotBlank String modType, String notes){}
  private Map<String,Object> body(Datos data){var m=mapper.convertValue(data,new TypeReference<LinkedHashMap<String,Object>>(){});m.remove("psw");return m;}
  @GetMapping @Operation(summary="Listar Reportes guardados") public List<Map<String,Object>> listar(){return store.list("reportes");}
@@ -115,6 +122,7 @@ class ReportesGuardadosCatalogController {
 class UsuariosCatalogController {
  private final Store store; private final ObjectMapper mapper;
  UsuariosCatalogController(Store store,ObjectMapper mapper){this.store=store;this.mapper=mapper;}
+ @io.swagger.v3.oas.annotations.media.Schema(name="UsuariosCatalogControllerDatos")
  public record Datos(@NotBlank String usuario, @NotBlank String completo, String des, @com.fasterxml.jackson.annotation.JsonProperty(access=com.fasterxml.jackson.annotation.JsonProperty.Access.WRITE_ONLY) String psw, Boolean tipo, String grupo, String usuar){}
  private Map<String,Object> body(Datos data){var m=mapper.convertValue(data,new TypeReference<LinkedHashMap<String,Object>>(){});m.remove("psw");return m;}
  @GetMapping @Operation(summary="Listar Usuarios del sistema (demo)") public List<Map<String,Object>> listar(){return store.list("usuarios");}
@@ -132,6 +140,7 @@ class LocalizacionCatalogController {
 class GenerarReportesCatalogController {
  private final Store store;private final ReporteActivosController reportes;
  GenerarReportesCatalogController(Store store,ReporteActivosController reportes){this.store=store;this.reportes=reportes;}
+ @io.swagger.v3.oas.annotations.media.Schema(name="GenerarReportesCatalogControllerDatos")
  public record Datos(@NotBlank String recurso,@NotBlank String titulo,String observacion,Map<String,String> filtros){}
  @GetMapping @Operation(summary="Listar reportes generados") public List<Map<String,Object>> listar(){return store.list("generar-reportes");}
  @GetMapping("/{id}") @Operation(summary="Consultar reporte generado") public Map<String,Object> obtener(@PathVariable("id") long id){return store.find("generar-reportes",id);}
