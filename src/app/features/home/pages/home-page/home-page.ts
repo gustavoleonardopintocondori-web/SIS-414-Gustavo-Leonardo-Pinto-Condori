@@ -235,11 +235,15 @@ export class HomePage {
   }
   protected assetOptions(resource:string):Row[]{
     const rows=this.assetCatalogs()[resource]??[];
-    if(resource==='auxiliares'&&this.assetValue('grupoId'))return rows.filter(r=>String(r['grupoId'])===this.assetValue('grupoId'));
-    if(resource==='responsables'&&this.assetValue('oficinaId'))return rows.filter(r=>String(r['oficinaId'])===this.assetValue('oficinaId'));
+    if(resource==='auxiliares')return this.assetValue('grupoId')?rows.filter(r=>String(r['grupoId'])===this.assetValue('grupoId')):[];
+    if(resource==='responsables')return this.assetValue('oficinaId')?rows.filter(r=>String(r['oficinaId'])===this.assetValue('oficinaId')&&r['estado']!=='INACTIVO'):[];
+    if(resource==='oficinas')return rows.filter(r=>r['estado']!=='INACTIVO'&&(!this.assetValue('unidadId')||!r['unidadId']||String(r['unidadId'])===this.assetValue('unidadId')));
     return rows;
   }
-  protected assetOptionLabel(row:Row):string{return String(row['codigo']??'')+' - '+String(row['descripcion']??row['nombre']??'');}
+  protected assetOptionLabel(row:Row):string{return String(row['descripcion']??row['nombre']??row['codigo']??'');}
+  protected assetGroup():Row|undefined{return (this.assetCatalogs()['grupos-contables']??[]).find(r=>this.getId(r)===this.assetValue('grupoId'));}
+  protected assetGroupFlagKnown(key:string):boolean{return typeof this.assetGroup()?.[key]==='boolean';}
+  protected assetMonth():string{const d=new Date(this.assetCalculationDate()+'T12:00:00');return Number.isNaN(d.getTime())?'':d.toLocaleDateString('es-BO',{month:'long'}).toUpperCase();}
   protected assetCheck(key:string):boolean{return (this.inlineAsset?this.formValues()[key]:this.selectedRecord?.[key])===true;}
   protected startNewOrSaveAsset():void {if(this.saving()||this.loading())return;if(this.inlineAsset)this.save();else{this.searchText.set('');this.newRecord();}}
   protected editOrSaveAsset():void {
@@ -304,6 +308,7 @@ export class HomePage {
 
   protected get inlineAsset(): boolean { return this.moduleKey() === 'activos' && this.activeResource() === 'activos-fijos' && this.formOpen(); }
   protected assetValue(key: string): string {
+    if(key==='vidaUtil'){const life=this.assetGroup()?.['vidaUtil'];return life==null?'':Number(life).toFixed(2);}
     const raw = this.inlineAsset ? this.formValues()[key] : this.selectedRecord?.[key];
     return raw == null ? '' : String(raw);
   }
@@ -312,9 +317,14 @@ export class HomePage {
   protected assetChange(key: string, value: string): void {
     if (!this.assetCanEdit(key)) return;
     this.setField(key, this.assetType(key) === 'number' ? (value === '' ? null : Number(value)) : value);
-    if(key==='grupoId')this.setField('auxiliarId',null);
+    if(key==='grupoId'){
+      this.setField('auxiliarId',null);
+      const group=this.assetGroup();
+      this.setField('depreciar',group?.['depreciar']===true);
+      this.setField('actualizar',group?.['actualizar']===true);
+    }
     if(key==='oficinaId'){this.setField('responsableId',null);this.setField('cargo','');}
-    if(key==='responsableId'){const row=this.assetOptions('responsables').find(r=>this.getId(r)===value);this.setField('cargo',row?.['cargo']??'');}
+    if(key==='responsableId'){const row=this.assetOptions('responsables').find(r=>this.getId(r)===String(value));this.setField('cargo',row?.['cargo']??'');}
   }
   protected assetDatePart(part: number): string {
     const date = this.assetValue('fechaAdquisicion').split('-');
