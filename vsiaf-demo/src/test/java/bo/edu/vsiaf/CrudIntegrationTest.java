@@ -52,7 +52,7 @@ class CrudIntegrationTest {
   assertFalse(t.isBlank());
   crud("activos-fijos",Map.of("codigo","QA01","descripcion","Activo QA","valorAdquisicion",123,"grupoId",1),"descripcion","Activo editado",t);
   crud("grupos-contables",Map.of("codigo","QA02","descripcion","Grupo QA","vidaUtil",5,"depreciar",true),"descripcion","Grupo editado",t);
-  crud("auxiliares",Map.of("codigo","QA03","descripcion","Auxiliar QA"),"descripcion","Auxiliar editado",t);
+  crud("auxiliares",Map.of("codigo","QA03","descripcion","Auxiliar QA","grupoId",1),"descripcion","Auxiliar editado",t);
   crud("oficinas",Map.of("codigo","QA04","nombre","Oficina QA","estado","ACTIVO"),"estado","INACTIVO",t);
   crud("responsables",Map.of("codigo","QA05","nombre","Responsable QA","cargo","Prueba"),"cargo","Cargo editado",t);
   crud("unidades-admin",Map.of("ENTIDAD","QA01","UNIDAD","QA001","DESCRIP","Unidad QA","CIUDAD","La Paz","ESTADOUNI",1),"DESCRIP","Unidad editada",t);
@@ -104,5 +104,10 @@ class CrudIntegrationTest {
   data.put("grupoId",1);
   mvc.perform(put("/api/activos-fijos/"+row.path("id").asText()).header("Authorization","Bearer "+t).contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(data))).andExpect(status().isBadRequest());
   mvc.perform(delete("/api/activos-fijos/"+row.path("id").asText()).header("Authorization","Bearer "+t)).andExpect(status().isNoContent());
+ }
+ @Test void codigosYVidasObservados() throws Exception {
+  int[][] values={{1,1,40},{12,11,4},{17,16,20},{23,22,5},{28,27,8},{34,33,10},{39,40,0}};
+  for(int[] v:values)mvc.perform(get("/api/grupos-contables/"+v[0])).andExpect(status().isOk()).andExpect(jsonPath("$.codigo").value(String.valueOf(v[1]))).andExpect(jsonPath("$.vidaUtil").value(v[2]));
+  mvc.perform(get("/api/auxiliares/18")).andExpect(status().isOk()).andExpect(jsonPath("$.codigo").value("1")).andExpect(jsonPath("$.descripcion").value("AULAS"));
  }
 }
