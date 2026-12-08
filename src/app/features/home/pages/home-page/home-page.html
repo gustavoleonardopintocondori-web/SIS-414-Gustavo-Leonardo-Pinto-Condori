@@ -25,7 +25,7 @@
                 <div class="asset-calculated"><span>CALCULADOS A:</span><span>DIA</span><input readonly [value]="assetCalcPart(2)"/><span>MES</span><input readonly [value]="assetCalcPart(1)"/><span>{{assetMonth()}}</span><span>AÑO</span><input readonly [value]="assetCalcPart(0)"/><span>UFV:</span><input readonly [value]="assetValue('ufv')"/><button type="button" (click)="assetToday()">Hoy</button></div>
               </div>
               <div class="classic-actions asset-nav">
-                <button type="button" (click)="moveSelection('first')" [disabled]="inlineAsset || !rows().length">Primero</button><button type="button" (click)="moveSelection('previous')" [disabled]="inlineAsset || !rows().length">Anterior</button><button type="button" (click)="moveSelection('next')" [disabled]="inlineAsset || !rows().length">Siguiente</button><button type="button" (click)="moveSelection('last')" [disabled]="inlineAsset || !rows().length">Ultimo</button>
+                <button type="button" (click)="moveSelection('first')" [disabled]="inlineAsset || saving() || !rows().length">Primero</button><button type="button" (click)="moveSelection('previous')" [disabled]="inlineAsset || saving() || !rows().length">Anterior</button><button type="button" (click)="moveSelection('next')" [disabled]="inlineAsset || saving() || !rows().length">Siguiente</button><button type="button" (click)="moveSelection('last')" [disabled]="inlineAsset || saving() || !rows().length">Ultimo</button>
                 <button type="button" class="approve" (click)="approveAsset()" [disabled]="inlineAsset || !selectedRecord || saving() || !!selectedRecord?.['aprobado']">Aprobar</button>
               </div>
             </div>
@@ -59,7 +59,7 @@
             <div class="table-wrap auxiliary-grid">
               <table><thead><tr><th>CODIGO</th><th>NOMBRE AUXILIAR</th></tr></thead><tbody>
                 @for(row of auxiliaryGridRows;track getId(row)){
-                  <tr [class.selected]="isSelected(row)||auxiliaryIsEditing(row)" (click)="!formOpen() && selectRow(row)" (dblclick)="!formOpen() && editRow(row)">
+                  <tr [class.selected]="isSelected(row)||auxiliaryIsEditing(row)" (click)="!formOpen() && selectRow(row)">
                     @if(auxiliaryIsEditing(row)){
                       <td><input aria-label="Código auxiliar" [ngModel]="formValues()['codigo']" (ngModelChange)="setField('codigo',$event)"/></td>
                       <td><input aria-label="Nombre auxiliar" [ngModel]="formValues()['descripcion']" (ngModelChange)="setField('descripcion',$event)"/></td>
@@ -89,7 +89,7 @@
           <div class="classic-actions vertical office-buttons"><button type="button" (click)="openCatalogEditor('oficinas',false)" [disabled]="formOpen() || saving()">Nuevo</button><button type="button" (click)="openCatalogEditor('oficinas',true)" [disabled]="!catalogRecord || formOpen() || saving()">Modificar</button><button type="button" (click)="changeStatus('oficinas',true)" [disabled]="!catalogRecord || catalogRecord?.['estado']==='ACTIVO' || formOpen() || saving()">Activar</button><button type="button" (click)="changeStatus('oficinas',false)" [disabled]="!catalogRecord || catalogRecord?.['estado']==='INACTIVO' || formOpen() || saving()">Inactivar</button></div></div>
           <div class="table-wrap responsible-grid"><table><thead><tr><th>Cod.</th><th>Responsable</th><th>Cargo</th><th>CI</th><th>Expedido</th><th>Estado</th></tr></thead><tbody>
           @for(row of responsibleGridRows;track getId(row)){
-            <tr [class.selected]="isSelected(row)||responsibleIsEditing(row)" (click)="!formOpen() && selectRow(row)" (dblclick)="!formOpen() && editRow(row)">
+            <tr [class.selected]="isSelected(row)||responsibleIsEditing(row)" (click)="!formOpen() && selectRow(row)">
               @for(key of responsibleColumns;track key){<td>@if(responsibleIsEditing(row)){
                 @if(key==='estado'){<select aria-label="Estado" [ngModel]="formValues()[key]" (ngModelChange)="setField(key,$event)"><option value="ACTIVO">ACTIVO</option><option value="INACTIVO">INACTIVO</option></select>}
                 @else{<input [attr.aria-label]="key" [ngModel]="formValues()[key] ?? ''" (ngModelChange)="setField(key,$event)"/>}
@@ -131,11 +131,11 @@
         <div class="admin-content">
           <div class="admin-left">
             <fieldset><legend>CIERRE DE GESTION</legend><button type="button" (click)="unavailable('Cerrar gestión')">Cerrar Gestión</button><button type="button" (click)="unavailable('Cambiar gestión')">Cambiar Gestión</button></fieldset>
-            <fieldset class="admin-tools"><button type="button" (click)="unavailable('Importar/Exportar')">Importar/Exportar</button><button type="button" (click)="unavailable('Índices UFV')">Índices UFV</button><button type="button" (click)="adminSection.set(true); selectResource('usuarios')">Seguridad</button><button type="button" (click)="unavailable('Re-indexar')">Re-indexar</button><button type="button" (click)="unavailable('Migrador')">Migrador</button></fieldset>
+            <fieldset class="admin-tools"><button type="button" (click)="unavailable('Importar/Exportar')">Importar/Exportar</button><button type="button" (click)="unavailable('Índices UFV')">Índices UFV</button><button type="button" (click)="adminSection.set(true); selectResource('usuarios')" [disabled]="formOpen() || saving()">Seguridad</button><button type="button" (click)="unavailable('Re-indexar')">Re-indexar</button><button type="button" (click)="unavailable('Migrador')">Migrador</button></fieldset>
           </div>
           <div class="admin-right"><input readonly [value]="reportPart(0)"/><div class="admin-blank"></div><div class="admin-art" aria-hidden="true"><svg viewBox="0 0 200 180"><ellipse cx="100" cy="112" rx="96" ry="58" fill="#85b7c6"/><path d="M57 49L155 36 169 108 73 124Z" fill="#173e59"/><path d="M65 55L148 44 158 100 80 114Z" fill="#9bc9d8"/><path d="M73 124L169 108 190 132 90 153 27 132Z" fill="#31576e"/><path d="M55 129L151 114 169 129 90 143Z" fill="#6f9aac"/><path d="M90 153L190 132 180 146 91 166 27 143 27 132Z" fill="#24445b"/></svg></div></div>
         </div>
-        @if(adminSection()){<div class="admin-security"><div class="classic-actions"><button type="button" (click)="selectResource('usuarios')">Usuarios</button><button type="button" (click)="selectResource('org-user')">Organizaciones</button><button type="button" (click)="adminSection.set(false)">Cerrar seguridad</button></div><ng-container *ngTemplateOutlet="generic"/></div>}
+        @if(adminSection()){<div class="admin-security"><div class="classic-actions"><button type="button" (click)="selectResource('usuarios')" [disabled]="formOpen() || saving()">Usuarios</button><button type="button" (click)="selectResource('org-user')" [disabled]="formOpen() || saving()">Organizaciones</button><button type="button" (click)="adminSection.set(false)" [disabled]="formOpen() || saving()">Cerrar seguridad</button></div><ng-container *ngTemplateOutlet="generic"/></div>}
         <div class="classic-actions reference-buttons"><button type="button" (click)="closeModule()">Salir</button></div>
       }
       @case ('respaldos') {
@@ -167,7 +167,7 @@
       }
       @case ('unidad') {
         <div class="reference-banner">ADMINISTRACION UNIDAD ADMINISTRATIVA</div>
-        <div class="unit-content"><div class="table-wrap unit-grid"><table><thead><tr><th>UNIDAD</th><th>DESCRIPCION</th><th>CIUDAD</th></tr></thead><tbody>@for(row of visibleRows();track getId(row)){<tr [class.selected]="isSelected(row)" (click)="!formOpen() && selectRow(row)" (dblclick)="!formOpen() && editRow(row)"><td>{{row['UNIDAD']}}</td><td>{{row['DESCRIP']}}</td><td>{{row['CIUDAD']}}</td></tr>}@for(blank of fillerRows;track blank){<tr class="filler-row"><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>}</tbody></table></div>
+        <div class="unit-content"><div class="table-wrap unit-grid"><table><thead><tr><th>UNIDAD</th><th>DESCRIPCION</th><th>CIUDAD</th></tr></thead><tbody>@for(row of visibleRows();track getId(row)){<tr [class.selected]="isSelected(row)" (click)="!formOpen() && selectRow(row)"><td>{{row['UNIDAD']}}</td><td>{{row['DESCRIP']}}</td><td>{{row['CIUDAD']}}</td></tr>}@for(blank of fillerRows;track blank){<tr class="filler-row"><td>&nbsp;</td><td>&nbsp;</td><td>&nbsp;</td></tr>}</tbody></table></div>
           <div class="classic-actions reference-buttons"><button type="button" (click)="newRecord()" [disabled]="formOpen() || saving()">Nuevo</button><button type="button" (click)="editSelected()" [disabled]="!selectedRecord || formOpen() || saving()">Editar</button><button type="button" (click)="deleteSelected()" [disabled]="!selectedRecord || formOpen() || saving()">Eliminar</button><button type="button" (click)="selectUnit()" [disabled]="!selectedRecord || formOpen() || saving()">Seleccionar</button><button type="button" (click)="closeModule()" [disabled]="saving()">Salir</button></div>
         </div>
       }
@@ -194,7 +194,7 @@
             <tr
               [class.selected]="isSelected(row)"
               (click)="selectRow(row)"
-              (dblclick)="editRow(row)"
+
             >
               @if (moduleKey() !== 'unidad' && !referenceCatalog) {<td class="row-number">{{ i + 1 }}</td>}
               @for (column of currentResource.columns; track column.key) {
@@ -221,16 +221,16 @@
     <h3>{{ currentResource.title | uppercase }}</h3>
     <div class="classic-actions"><input placeholder="Buscar" [ngModel]="searchText()" (ngModelChange)="searchText.set($event)"/><button type="button" (click)="searchRecords()">Buscar</button></div>
     <ng-container *ngTemplateOutlet="records"/>
-    <div class="classic-actions"><button type="button" (click)="newRecord()" [disabled]="currentResource.readOnly">Nuevo</button><button type="button" (click)="editSelected()" [disabled]="!selectedRecord || currentResource.readOnly">Modificar</button><button type="button" (click)="deleteSelected()" [disabled]="!selectedRecord || currentResource.readOnly">Eliminar</button><button type="button" (click)="exportCsv()">Exportar CSV</button></div>
+    <div class="classic-actions"><button type="button" (click)="newRecord()" [disabled]="currentResource.readOnly || formOpen() || saving()">Nuevo</button><button type="button" (click)="editSelected()" [disabled]="!selectedRecord || currentResource.readOnly || formOpen() || saving()">Modificar</button><button type="button" (click)="deleteSelected()" [disabled]="!selectedRecord || currentResource.readOnly">Eliminar</button><button type="button" (click)="exportCsv()">Exportar CSV</button></div>
   </ng-template>
   @if (formOpen() && moduleKey()==='unidad') {
     <div class="form-backdrop unit-editor-backdrop"><section class="unit-editor" role="dialog" aria-modal="true" aria-label="Unidad Administrativa">
       <header>Unidad Administrativa</header><div class="reference-banner">UNIDAD ADMINISTRATIVA</div>
-      <form (ngSubmit)="save()" novalidate><fieldset>
+      <form (ngSubmit)="$event.preventDefault()" novalidate><fieldset>
       <label>Unidad Administrativa:<input name="UNIDAD" maxlength="5" [readonly]="!!editingId()" [disabled]="saving() || !!successMessage()" [ngModel]="formValues()['UNIDAD']" (ngModelChange)="setField('UNIDAD',$event)"/></label>
       <label>Ciudad:<input name="CIUDAD" maxlength="20" [disabled]="saving() || !!successMessage()" [ngModel]="formValues()['CIUDAD']" (ngModelChange)="setField('CIUDAD',$event)"/></label>
       <label>Descripción:<textarea name="DESCRIP" maxlength="120" rows="3" [disabled]="saving() || !!successMessage()" [ngModel]="formValues()['DESCRIP']" (ngModelChange)="setField('DESCRIP',$event)"></textarea></label>
-      </fieldset><div class="classic-actions reference-buttons"><button type="submit" [disabled]="saving() || !!successMessage()">{{saving()?'Grabando...':'Grabar'}}</button><button type="button" (click)="requestCloseForm()" [disabled]="saving() || !!successMessage()">Salir</button></div></form>
+      </fieldset><div class="classic-actions reference-buttons"><button type="button" (click)="save()" [disabled]="saving() || !!successMessage()">{{saving()?'Grabando...':'Grabar'}}</button><button type="button" (click)="requestCloseForm()" [disabled]="saving() || !!successMessage()">Salir</button></div></form>
     </section></div>
   } @else if (formOpen() && !inlineAsset && !inlineAuxiliary && !inlineResponsible) {
     <div class="form-backdrop">
@@ -243,7 +243,7 @@
           <button type="button" class="close" aria-label="Cerrar" (click)="requestCloseForm()" [disabled]="saving()">×</button>
         </header>
 
-        <form (ngSubmit)="save()" novalidate>
+        <form (ngSubmit)="$event.preventDefault()" novalidate>
           <div class="form-grid">
             @for (field of currentResource.fields; track field.key) {
               <label [class.full]="field.full">
@@ -282,7 +282,7 @@
             }
           </div>
           <footer>
-            <button type="submit" class="primary" [disabled]="saving()">
+            <button type="button" (click)="save()" class="primary" [disabled]="saving()">
               {{ saving() ? 'Guardando…' : (moduleKey() === 'grupos' || moduleKey() === 'oficinas' ? 'Guardar' : 'Grabar') }}
             </button>
             <button type="button" [disabled]="saving()" (click)="requestCloseForm()">{{ moduleKey() === 'grupos' || moduleKey() === 'oficinas' ? 'Deshacer' : 'Cancelar' }}</button>

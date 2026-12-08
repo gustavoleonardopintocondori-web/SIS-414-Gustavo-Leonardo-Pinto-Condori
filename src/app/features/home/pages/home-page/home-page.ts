@@ -362,7 +362,7 @@ export class HomePage {
     const raw = this.inlineAsset ? this.formValues()[key] : this.selectedRecord?.[key];
     return raw == null ? '' : String(raw);
   }
-  protected assetCanEdit(key: string): boolean { return this.inlineAsset && this.currentResource.fields.some(field => field.key === key); }
+  protected assetCanEdit(key: string): boolean { return this.inlineAsset && !this.saving() && !this.confirmation() && this.currentResource.fields.some(field => field.key === key); }
   protected assetType(key: string): string { return this.currentResource.fields.find(field => field.key === key)?.type ?? 'text'; }
   protected assetChange(key: string, value: string): void {
     if (!this.assetCanEdit(key)) return;
@@ -411,9 +411,9 @@ export class HomePage {
       this.selectedId.set(this.displayRows.length ? this.getId(this.displayRows[0]) : null);
     }, error: error => this.errorMessage.set(this.readError(error, 'No se pudo cargar el catálogo.'))});
   }
-  protected pickCatalog(id: string): void { this.catalogId.set(id);this.selectedId.set(this.displayRows.length ? this.getId(this.displayRows[0]) : null); }
+  protected pickCatalog(id: string): void { if(this.formOpen()||this.saving()||this.confirmation())return;this.catalogId.set(id);this.selectedId.set(this.displayRows.length ? this.getId(this.displayRows[0]) : null); }
   protected deleteCatalog(key:'grupos-contables'|'oficinas'):void {
-    const row=this.catalogRecord;if(!row||this.saving())return;
+    const row=this.catalogRecord;if(!row||this.saving()||this.formOpen()||this.confirmation())return;
     const id=this.getId(row);this.ask('¿Está seguro de eliminar '+(key==='oficinas'?'la oficina':'el grupo contable')+' seleccionado?',()=>{
       this.saving.set(true);
       this.http.delete(this.apiBase+'/'+key+'/'+encodeURIComponent(id)).pipe(finalize(()=>this.saving.set(false))).subscribe({next:()=>{this.loadCatalog(key);this.load();this.notify('El registro fue eliminado correctamente.');},error:e=>this.errorMessage.set(this.readError(e,'No se pudo eliminar el registro.'))});
@@ -421,7 +421,7 @@ export class HomePage {
   }
   protected openCatalogEditor(key: string, editing: boolean): void {
     const row = this.catalogRecord;
-    if(this.saving() || (editing&&!row))return;
+    if(this.saving() || this.formOpen() || this.confirmation() || (editing&&!row))return;
     this.selectResource(key);
     if (!editing) { this.newRecord(); return; }
     if (!row) return;
@@ -441,6 +441,7 @@ export class HomePage {
     return this.visibleRows();
   }
   protected newAuxiliary(): void {
+    if(this.formOpen()||this.saving()||this.confirmation())return;
     if(!this.catalogId()){this.errorMessage.set('Primero cree o seleccione un grupo contable.');return;}
     const nextCode=1+Math.max(0,...this.displayRows.map(r=>Number(r['codigo'])).filter(Number.isFinite));
     if(this.activeResource()!=='auxiliares')this.selectResource('auxiliares');
@@ -453,6 +454,7 @@ export class HomePage {
   protected responsibleIsEditing(row:Row):boolean{return this.inlineResponsible&&(this.editingId()===this.getId(row)||(this.editingId()===null&&row['id']==='__new_responsible__'));}
   protected readonly responsibleColumns=['codigo','nombre','cargo','ci','expedido','estado'];
   protected newResponsible(): void {
+    if(this.formOpen()||this.saving()||this.confirmation())return;
     if(!this.catalogId()){this.errorMessage.set('Primero cree o seleccione una oficina.');return;}
     const next=1+Math.max(0,...this.displayRows.map(r=>Number(r['codigo'])).filter(Number.isFinite));
     if(this.activeResource()!=='responsables')this.selectResource('responsables');
@@ -473,6 +475,7 @@ export class HomePage {
   }
 
   protected duplicateAsset(): void {
+    if(this.formOpen()||this.saving()||this.confirmation())return;
     const row = this.selectedRecord;
     if (!row) return;
     this.newRecord();
@@ -481,7 +484,7 @@ export class HomePage {
 
   protected approveAsset():void {
     const row=this.selectedRecord;
-    if(!row||this.saving()||row['aprobado'])return;
+    if(!row||this.saving()||this.formOpen()||this.confirmation()||row['aprobado'])return;
     this.ask('¿Desea aprobar el registro del activo fijo seleccionado?',()=>{
       this.saving.set(true);
       const payload:Row={};for(const field of RESOURCES['activos-fijos'].fields)payload[field.key]=row[field.key]??null;
@@ -497,6 +500,7 @@ export class HomePage {
     this.selectResource('activos-fijos');
   }
   protected transferAsset(): void {
+    if(this.formOpen()||this.saving()||this.confirmation())return;
     const row = this.selectedRecord;
     if (!row) return;
     const id = row['id'];
@@ -507,7 +511,7 @@ export class HomePage {
   }
 
   protected changeStatus(resource:'oficinas'|'responsables',active:boolean):void {
-    if(this.formOpen()||this.saving())return;
+    if(this.formOpen()||this.saving()||this.confirmation())return;
     const row=resource==='oficinas'?this.catalogRecord:this.selectedRecord;
     if(!row){this.errorMessage.set('Seleccione un registro.');return;}
     const label=active?'activar':'inactivar';
@@ -660,16 +664,12 @@ export class HomePage {
   }
 
   protected selectRow(row: Row): void {
+    if(this.formOpen()||this.saving()||this.confirmation())return;
     this.selectedId.set(this.getId(row));
   }
 
-  protected editRow(row: Row): void {
-    this.selectRow(row);
-    this.editSelected();
-  }
-
   protected newRecord(): void {
-    if (this.currentResource.readOnly || this.saving()) return;
+    if (this.currentResource.readOnly || this.saving() || this.formOpen() || this.confirmation()) return;
     const initial: Row = {};
     for (const field of this.currentResource.fields) initial[field.key] = field.type === 'checkbox' ? false : '';
     if(this.activeResource()==='activos-fijos'){initial['unidadId']=this.session()?.unidad?.codigo ?? '';initial['fechaAdquisicion']=this.todayString();initial['valorAdquisicion']=0;initial['depAcuInicial']=0;}
@@ -685,7 +685,7 @@ export class HomePage {
 
   protected editSelected(): void {
     const row = this.selectedRecord;
-    if (!row || this.currentResource.readOnly || this.saving() || this.formOpen()) {if(!this.formOpen())this.errorMessage.set('Seleccione un registro que pueda modificar.');return;}
+    if (!row || this.currentResource.readOnly || this.saving() || this.formOpen() || this.confirmation()) {if(!this.formOpen())this.errorMessage.set('Seleccione un registro que pueda modificar.');return;}
     const values: Row = {};
     for (const field of this.currentResource.fields) {
       values[field.key] = field.key === 'psw' ? '' : (row[field.key] ?? (field.type === 'checkbox' ? false : ''));
@@ -697,6 +697,7 @@ export class HomePage {
   }
 
   protected setField(key: string, value: unknown): void {
+    if(!this.formOpen()||this.saving()||this.confirmation()||!this.currentResource.fields.some(f=>f.key===key))return;
     this.formValues.update((current) => ({ ...current, [key]: value }));
   }
 
@@ -706,7 +707,7 @@ export class HomePage {
   }
 
   protected save(): void {
-    if(this.saving()||!this.formOpen())return;
+    if(this.saving()||!this.formOpen()||this.confirmation())return;
     const def = this.currentResource;
     if (def.readOnly) return;
     const payload: Row = { ...this.formValues() };
@@ -762,7 +763,7 @@ export class HomePage {
 
   protected deleteSelected(): void {
     const row = this.selectedRecord;
-    if (!row || this.currentResource.readOnly || this.saving()) return;
+    if (!row || this.currentResource.readOnly || this.saving() || this.formOpen() || this.confirmation()) return;
     const id = this.getId(row);
     const endpoint = this.currentResource.endpoint;
     if(endpoint==='unidades-admin'&&String(row['UNIDAD'])===this.session()?.unidad?.codigo){this.errorMessage.set('No puede eliminar la unidad seleccionada. Seleccione otra unidad primero.');return;}
@@ -783,6 +784,7 @@ export class HomePage {
   }
 
   protected moveSelection(direction: 'first' | 'previous' | 'next' | 'last'): void {
+    if(this.formOpen()||this.saving()||this.confirmation())return;
     const list = this.visibleRows();
     if (!list.length) return;
     let index = this.selectedIndex;
