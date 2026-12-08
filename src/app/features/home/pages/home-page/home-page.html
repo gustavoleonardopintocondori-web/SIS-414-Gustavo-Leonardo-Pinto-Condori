@@ -291,6 +291,9 @@
       </section>
     </div>
   }
+  @if (loading() && !confirmation() && !errorMessage() && !successMessage()) {
+    <div class="classic-top-notice" role="status"><span class="notice-content">Consultando...</span></div>
+  }
   @if (confirmation(); as dialog) {
     <div class="dialog-layer">
       <section class="classic-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirmation-title">

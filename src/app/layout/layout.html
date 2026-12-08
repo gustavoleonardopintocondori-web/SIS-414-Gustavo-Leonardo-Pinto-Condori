@@ -3,6 +3,7 @@
     type="button"
     class="burger"
     aria-label="Abrir menú"
+    [disabled]="windowLocked()"
     [attr.aria-expanded]="sidebarOpen()"
     (click)="toggleSidebar()"
   >
@@ -27,7 +28,7 @@
     <div class="backdrop" (click)="toggleSidebar()"></div>
   }
 
-  <nav class="sidebar" [class.open]="sidebarOpen()" aria-label="Menú principal">
+  <nav class="sidebar" [class.open]="sidebarOpen()" [class.window-locked]="windowLocked()" aria-label="Menú principal">
     <h2 class="sidebar-title">MENU PRINCIPAL</h2>
 
     <div class="menu">
@@ -35,6 +36,7 @@
         <button
           type="button"
           class="menu-btn"
+          [disabled]="windowLocked()"
           [class.active]="active() === item.label"
           [attr.aria-current]="active() === item.label ? 'page' : null"
           (click)="select(item)"
@@ -65,10 +67,10 @@
     </section>
 
     <footer class="footer">
-      <button type="button" class="foot-btn foot-btn--about" (click)="openAbout()">
+      <button type="button" class="foot-btn foot-btn--about" [disabled]="windowLocked()" (click)="openAbout()">
         A<u>c</u>erca de..
       </button>
-      <button type="button" class="foot-btn foot-btn--exit" (click)="requestExit()"><u>S</u>alir</button>
+      <button type="button" class="foot-btn foot-btn--exit" [disabled]="windowLocked()" (click)="requestExit()"><u>S</u>alir</button>
     </footer>
   </div>
 </div>

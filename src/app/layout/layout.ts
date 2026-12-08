@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '@core/auth/auth.service';
@@ -33,6 +33,7 @@ export class Layout {
   protected finishExit(yes:boolean):void {this.exitQuestion.set(false);if(yes)this.logout();else this.notice.set('Salida cancelada.');}
   protected finishBackupQuestion(yes:boolean):void { this.backupQuestion.set(false); if(yes){this.active.set('Respaldos BD');void this.router.navigateByUrl('/home?module=respaldos');}else this.notice.set('Acceso a respaldos cancelado.'); }
   protected readonly active = signal<string | null>(null);
+  protected readonly windowLocked = computed(() => !!this.active() || this.aboutOpen() || this.loginOpen() || this.backupQuestion() || this.exitQuestion() || !!this.notice());
 
   private static readonly THEMES = [
     '1.PNG',
@@ -72,12 +73,12 @@ export class Layout {
   }
 
   protected toggleSidebar(): void {
+    if(this.windowLocked())return;
     this.sidebarOpen.update((open) => !open);
   }
 
   protected canOpenWindow():boolean {
-    if(this.active()){this.sidebarOpen.set(false);this.notice.set('Debe salir de la ventana actual antes de abrir otra.');return false;}
-    return !this.aboutOpen()&&!this.loginOpen()&&!this.backupQuestion()&&!this.exitQuestion()&&!this.notice();
+    return !this.windowLocked();
   }
   protected openAbout():void{if(this.canOpenWindow())this.aboutOpen.set(true);}
   protected requestExit():void{if(this.canOpenWindow())this.exitQuestion.set(true);}
@@ -91,7 +92,7 @@ export class Layout {
     if(item.slug === 'respaldos'){this.sidebarOpen.set(false);void this.router.navigateByUrl('/home');this.backupQuestion.set(true);return;}
     this.active.set(item.label);
     this.sidebarOpen.set(false);
-    this.router.navigateByUrl(`/home?module=${item.slug ?? 'activos'}`);
+    void this.router.navigateByUrl(`/home?module=${item.slug ?? 'activos'}`).then(ok=>{if(!ok)this.active.set(null);},()=>this.active.set(null));
   }
 
   protected logout(): void {
